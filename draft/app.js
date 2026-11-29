@@ -200,16 +200,7 @@ function buildDoll() {
       startClass(run.cls);
     };
     document.body.append(r);
-    const h = document.createElement('button');
-    h.id = 'qHunt';
-    h.type = 'button';
-    h.textContent = 'Auto: find legendary';
-    h.style.cssText = 'position:fixed;left:110px;bottom:12px;z-index:9000;padding:10px 12px;font:14px Friz,serif;color:#1a1006;border:0;border-radius:10px;background:linear-gradient(#ffb15c,#ff8000)';
-    h.onclick = () => { if (window.legendHunt) { window.legendHunt = 0; h.textContent = 'Auto: find legendary'; return; } if (!run || !run.cls || spinning) return; window.legendHunt = 1; window.huntTries = 0; h.textContent = 'Searching... tap to stop'; startClass(run.cls); };
-    document.body.append(h);
   }
-  const qh = document.getElementById('qHunt');
-  if (qh) qh.hidden = document.body.dataset.view !== 'draft';
   const qr = document.getElementById('qRestart');
   if (qr) qr.hidden = !['draft'].includes(document.body.dataset.view);
   const art = (s) => ['finger1', 'finger2'].includes(s) ? 'finger' : ['trinket1', 'trinket2'].includes(s) ? 'trinket' : s;
@@ -319,7 +310,6 @@ async function spin() {
   }
   clearInterval(timer);
   spinning = false;
-  if (window.legendHunt && run && Object.keys(run.picks || {}).filter((k) => run.picks[k]).length === 0) { if (Object.values(offer).some((id) => id && row(id) && row(id)[1] >= 5)) { window.legendHunt = 0; const h = document.getElementById('qHunt'); if (h) h.textContent = 'Auto: find legendary'; } else if (++window.huntTries < 400) setTimeout(() => startClass(run.cls), 30); else { window.legendHunt = 0; const h = document.getElementById('qHunt'); if (h) h.textContent = 'Auto: none in 400'; } }
   $('status').textContent = 'Keep one item';
   $('round').textContent = `${Object.keys(run.picks).length} of 17 slots filled`;
   $('mull').disabled = !run.mulligan;
@@ -1141,7 +1131,7 @@ async function loadTally() {
 }
 
 async function boot() {
-  [pool, gear, talents, retired] = await Promise.all(['draft/pool.json?v=20261123145643', 'draft/gear.json?v=20261123145643', 'draft/talents.json?v=20261123145643', 'draft/retired.json?v=20261123145643'].map((f) => fetch(f).then((r) => r.json())));
+  [pool, gear, talents, retired] = await Promise.all(['draft/pool.json?v=20261129180000', 'draft/gear.json?v=20261129180000', 'draft/talents.json?v=20261129180000', 'draft/retired.json?v=20261129180000'].map((f) => fetch(f).then((r) => r.json())));
   everything = { ...pool, items: { ...pool.items, ...retired } };
   classGrid();
   for (const box of [$('bFind'), $('rFind')]) box.oninput = () => {

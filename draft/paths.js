@@ -1,5 +1,5 @@
-import { RELICS, MOUNTS, forged, count } from './feats.js?v=20261127200000';
-import { LOOT } from '../raid/worldloot.js?v=20261127200000';
+import { RELICS, MOUNTS, forged, count } from './feats.js?v=20261129080000';
+import { LOOT } from '../raid/worldloot.js?v=20261129080000';
 
 const DPS_MARKS = { WARRIOR: [260, 280, 310], PALADIN: [215, 230, 245], HUNTER: [255, 270, 285], ROGUE: [270, 285, 310], PRIEST: [370, 385, 405], SHAMAN: [265, 290, 315], MAGE: [400, 425, 455], WARLOCK: [365, 390, 415], DRUID: [240, 255, 280] };
 const CLASS_LIST = ['WARRIOR', 'PALADIN', 'HUNTER', 'ROGUE', 'PRIEST', 'SHAMAN', 'MAGE', 'WARLOCK', 'DRUID'];
@@ -175,13 +175,13 @@ export const REWARDS = [
 
   { id: 'f_podium', kind: 'frame', deed: 'd_board', step: 1, name: 'Podium frame', color: '#eef0ff' },
   { id: 't_unrivaled', kind: 'title', deed: 'd_board', step: 2, name: 'the Unrivaled' },
-  { id: 'f_bronze', kind: 'frame', renown: 3, name: 'Bronze frame', color: '#c98a4f' },
-  { id: 'f_silver', kind: 'frame', renown: 7, name: 'Silver frame', color: '#dfe6f0' },
-  { id: 'f_gold', kind: 'frame', renown: 12, name: 'Gold frame', color: '#f8d36b' },
-  { id: 'p_gallywix', kind: 'portrait', renown: 15, name: 'Gallywix portrait', portrait: 'hero:gallywix' },
-  { id: 'f_fel', kind: 'frame', renown: 18, name: 'Fel frame', color: '#5aff3a' },
-  { id: 't_renowned', kind: 'title', renown: 22, name: 'the Renowned' },
-  { id: 'f_legend', kind: 'frame', renown: 25, name: 'Legendary frame', color: '#ff8a1e' },
+  { id: 'f_bronze', kind: 'frame', renown: 4, was: 3, name: 'Bronze frame', color: '#c98a4f' },
+  { id: 'f_silver', kind: 'frame', renown: 10, was: 7, name: 'Silver frame', color: '#dfe6f0' },
+  { id: 'f_gold', kind: 'frame', renown: 17, was: 12, name: 'Gold frame', color: '#f8d36b' },
+  { id: 'p_gallywix', kind: 'portrait', renown: 21, was: 15, name: 'Gallywix portrait', portrait: 'hero:gallywix' },
+  { id: 'f_fel', kind: 'frame', renown: 25, was: 18, name: 'Fel frame', color: '#5aff3a' },
+  { id: 't_renowned', kind: 'title', renown: 31, was: 22, name: 'the Renowned' },
+  { id: 'f_legend', kind: 'frame', renown: 35, was: 25, name: 'Legendary frame', color: '#ff8a1e' },
 ];
 const rd = (s, r) => (s.raids && s.raids[r]) || {};
 const wd = (s, id) => (s.wield && s.wield[id]) || { finals: 0, best: {} };
@@ -196,7 +196,7 @@ const ragWith = (n) => part(`Deal ${big(n)} damage to Ragnaros in one run wieldi
 const headPart = part('Claim the Head of Ossirian', (s) => Object.values(s.raids || {}).reduce((n, r) => n + ((r.drops || {})[21220] || 0), 0), 1);
 const ossBest = part('Deal 150K damage to Ossirian in one run', (s) => rd(s, 'aq20').score || 0, 150000, (v) => `best ${big(v)}`);
 const kz = (s) => (s.world && s.world.kazzak) || {};
-const renownPart = (n) => part(`Reach Renown ${n}`, (s, c) => c.renown, n, (v) => `${v} of ${n}`);
+const renownPart = (n, was) => part(`Reach Renown ${n}`, (s, c) => (c.renown >= n || (c.base || 0) >= was ? n : c.renown), n, (v) => `${v} of ${n}`);
 const pathTiers = (pid) => [[rankPart(pid, 3)], [rankPart(pid, 4)], [rankPart(pid, 5)]];
 
 export const BANNER_TIERS = ['I', 'II', 'III'];
@@ -213,7 +213,7 @@ export const BANNERS = [
   { id: 'sulfuras', name: 'Banner of Sulfuras', cloth: '#2a0b05', ink: '#ff9a3a', emblem: 116, group: 'Legendaries', tiers: [[forgedPart(17182, 'Sulfuras')], [ragWith(150000)], [ragWith(200000)]] },
   { id: 'scepter', name: 'Banner of the Scarab Lord', cloth: '#4a3a0e', ink: '#ffe39a', emblem: 189, group: 'Legendaries', tiers: [[forgedPart(21175, 'the Scepter of the Shifting Sands')], [headPart], [ossBest]] },
   { id: 'kazzak', name: 'Banner of the Fallen Doom Lord', cloth: '#141410', ink: '#7dff5a', emblem: 43, group: 'Prestige', tiers: [[part('Slay Lord Kazzak', (s) => kz(s).kills || 0, 1)], [part('Slay Lord Kazzak 5 times', (s) => kz(s).kills || 0, 5, (v) => `${v} of 5`)], [part('Slay him 10 times', (s) => kz(s).kills || 0, 10, (v) => `${v} of 10`), part('3 of those without any consumables', (s) => kz(s).bare || 0, 3, (v) => `${v} of 3`), part('with 3 different party comps (class trios)', (s) => kz(s).comps || 0, 3, (v) => `${v} of 3`)]] },
-  { id: 'renown', name: 'Banner of Renown', cloth: '#e8dcc0', ink: '#7a4e10', emblem: 11, group: 'Prestige', tiers: [[renownPart(20)], [renownPart(23)], [renownPart(25)]] },
+  { id: 'renown', name: 'Banner of Renown', cloth: '#e8dcc0', ink: '#7a4e10', emblem: 11, group: 'Prestige', tiers: [[renownPart(28, 20)], [renownPart(32, 23)], [renownPart(35, 25)]] },
 ];
 const partVal = (x, st, c) => { try { return +x.have(st, c) || 0; } catch { return 0; } };
 export function bannerTiers(st, c) {
@@ -252,6 +252,7 @@ export function decorOf(saved, open) {
 }
 export const RANKS = 5;
 export const RENOWN_MAX = PATHS.length * RANKS;
+const FIRST = new Set(['drafter', 'gladiator', 'raider', 'doomslayer', 'collector']);
 
 export const REWARD_MOUNT = [
   { id: 990601, name: 'Black War Wolf', icon: 132224, model: 'mount_warwolf', scale: 1, reward: 'm_wolf' },
@@ -283,10 +284,10 @@ export function pathOf(path, s) {
 }
 
 export function standing(s) {
-  const paths = PATHS.map((p) => pathOf(p, s)), renown = paths.reduce((n, p) => n + p.rank, 0), at = Object.fromEntries(paths.map((p) => [p.path.id, p.rank]));
+  const paths = PATHS.map((p) => pathOf(p, s)), renown = paths.reduce((n, p) => n + p.rank, 0), base = paths.reduce((n, p) => n + (FIRST.has(p.path.id) ? p.rank : 0), 0), at = Object.fromEntries(paths.map((p) => [p.path.id, p.rank]));
   const deedDone = Object.fromEntries(paths.flatMap((p) => p.deeds.map((x) => [x.deed.id, x.done])));
-  const ctx = { rank: at, renown }, tiers = bannerTiers(s, ctx);
-  const open = new Set(REWARDS.filter((r) => (r.banner1 ? tiers[r.banner] > 0 : r.when ? safe((x) => (r.when(x) ? 1 : 0), s) > 0 : r.deed ? (deedDone[r.deed] || 0) >= r.step : r.renown ? renown >= r.renown : at[r.path] >= r.rank)).map((r) => r.id));
+  const ctx = { rank: at, renown, base }, tiers = bannerTiers(s, ctx);
+  const open = new Set(REWARDS.filter((r) => (r.banner1 ? tiers[r.banner] > 0 : r.when ? safe((x) => (r.when(x) ? 1 : 0), s) > 0 : r.deed ? (deedDone[r.deed] || 0) >= r.step : r.renown ? renown >= r.renown || base >= r.was : at[r.path] >= r.rank)).map((r) => r.id));
   return { paths, renown, open, tiers, ctx };
 }
 

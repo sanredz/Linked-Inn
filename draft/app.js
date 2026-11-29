@@ -1,8 +1,8 @@
-import * as C from './core.js?v=20261129210000';
-import './roundicons.js?v=20261129210000';
-import { Stage } from './stage.js?v=20261129210000';
-import { titleOf, glowOf } from './paths.js?v=20261129210000';
-import { askFeedback, askName, heroName, nameField, nameOk, notify, onName, syncName } from '../pvp/name.js?v=20261129210000';
+import * as C from './core.js?v=20261129220000';
+import './roundicons.js?v=20261129220000';
+import { Stage } from './stage.js?v=20261129220000';
+import { titleOf, glowOf } from './paths.js?v=20261129220000';
+import { askFeedback, askName, heroName, nameField, nameOk, notify, onName, syncName } from '../pvp/name.js?v=20261129220000';
 
 const API = location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? 'http://localhost:8789' : 'https://azeroth-draft.sanredz.workers.dev';
 const $ = (id) => document.getElementById(id);
@@ -51,7 +51,7 @@ let sharedRows = [], sharedOpen = 0, replayRun = null, replayStep = 0, replayBac
 let viewBuild = null, pool, gear, talents, stage, run, sig, offer = {}, spinning = false, chosenBuild = null, last = null, online = true, duelCtx = null, duelMod = null, duelWait = /^#duel=/.test(location.hash) ? Date.now() + 15000 : 0;
 const duelBusy = () => !!document.querySelector('.duelover') || (duelCtx ? ['draft', 'talents', 'fight'].includes(document.body.dataset.view) : Date.now() < duelWait);
 const duelDone = () => new Promise((r) => { const t = () => (duelBusy() ? setTimeout(t, 800) : r()); t(); });
-const duelLib = () => (duelMod ||= import('./duel.js?v=20261129210000'));
+const duelLib = () => (duelMod ||= import('./duel.js?v=20261129220000'));
 
 const row = (id) => pool.items[id] || retired[id];
 const taltip = (id, build) => {
@@ -207,7 +207,6 @@ function buildDoll() {
       delete r.dataset.sure;
       r.textContent = 'Restart';
       r.style.background = 'linear-gradient(#ffe39a,#d5a548)';
-      if (run.cls === 'WARLOCK') { window.atieshHunt = 1; window.atieshTries = 0; }
       startClass(run.cls);
     };
     document.body.append(r);
@@ -281,6 +280,10 @@ function tierOf(slot, id) {
 
 async function spin() {
   spinning = true;
+  if (fast() && run.cls === 'WARLOCK' && !('main' in run.picks)) {
+    const at = Object.keys(pool.items).find((i) => /^Atiesh/.test(pool.items[i][0]) && (pool.pools.WARLOCK.main ? Object.values(pool.pools.WARLOCK.main).flat().map(String).includes(String(i)) : true));
+    if (at) { run.picks.main = +at; run.picks.off = 0; paint('main', +at, 'kept'); if ($('s_off')) paint('off', 0, 'blocked'); }
+  }
   $('status').textContent = 'Rolling...';
   $('mull').disabled = true;
   offer = C.offers(pool, run);
@@ -321,7 +324,6 @@ async function spin() {
   }
   clearInterval(timer);
   spinning = false;
-  if (window.atieshHunt && run && !Object.values(run.picks || {}).some(Boolean)) { if (Object.values(offer).some((id) => id && row(id) && /Atiesh/.test(row(id)[0])) || ++window.atieshTries >= 300) window.atieshHunt = 0; else setTimeout(() => startClass(run.cls), 20); }
   $('status').textContent = 'Keep one item';
   $('round').textContent = `${Object.keys(run.picks).length} of 17 slots filled`;
   $('mull').disabled = !run.mulligan;
@@ -878,7 +880,7 @@ function useCode(input = 'sIn', msg = 'sMsg') {
 let hearthLib = null;
 const hearthMod = async () => {
   if (!hearthLib) {
-    hearthLib = await import('./hearth.js?v=20261129210000');
+    hearthLib = await import('./hearth.js?v=20261129220000');
     hearthLib.setupHearth({ API, key: () => playerKey, Stage, gear, row: (id) => row(id), onChange: () => hearthLib.hearthBar($('hearthBar')) });
   }
   return hearthLib;
@@ -1170,19 +1172,19 @@ async function boot() {
     if (gauntletOpen) return dispatchEvent(new Event('resize'));
     gauntletOpen = true;
     $('gauntletRoot').innerHTML = '<div class="gload">Entering the arena</div>';
-    const { openGauntlet } = await import('../pvp/gauntlet.js?v=20261129210000');
+    const { openGauntlet } = await import('../pvp/gauntlet.js?v=20261129220000');
     await openGauntlet({ pool, gear, tooltip, PANE, QUALITY, ownedBy: (fn) => { gauntletOwned = fn; } }, $('gauntletRoot'));
   };
   const openRaid = async () => {
     go('raid');
     if (raidOpen) {
       dispatchEvent(new Event('resize'));
-      return (await import('../raid/raid.js?v=20261129210000')).backToRaids();
+      return (await import('../raid/raid.js?v=20261129220000')).backToRaids();
     }
     raidOpen = true;
     $('raidRoot').innerHTML = '<div class="gload">Entering Raid Draft</div>';
     try {
-      const raid = raidMod = await import('../raid/raid.js?v=20261129210000');
+      const raid = raidMod = await import('../raid/raid.js?v=20261129220000');
       await raid.openRaid({ pool, gear, tooltip, PANE, QUALITY, ownedBy: (fn) => { raidOwned = fn; }, held: () => (hearthLib ? hearthLib.held() : {}), after: () => refreshHearth() }, $('raidRoot'));
     } catch (err) {
       raidOpen = false;
@@ -1199,7 +1201,7 @@ async function boot() {
   const modes = { home: () => go('home'), pick: () => go('pick'), gauntlet: openArena, raid: openRaid, hearth: openHearth };
   mainView = 'home';
   loadTally();
-  import('./hall.js?v=20261129210000').then((m) => { m.mountHall($('hall'), { API, me: () => (nameOk() ? heroName() : ''), colors: C.CLASS_COLOR }); onName(() => m.refreshHall()); }).catch(() => {});
+  import('./hall.js?v=20261129220000').then((m) => { m.mountHall($('hall'), { API, me: () => (nameOk() ? heroName() : ''), colors: C.CLASS_COLOR }); onName(() => m.refreshHall()); }).catch(() => {});
   refreshHearth();
   $('hearthBar').onclick = (e) => { if (e.target.closest('[data-hearth]')) openHearth(); };
   $('sShow').onclick = () => flipCode('sCode', 'sShow');
@@ -1211,7 +1213,7 @@ async function boot() {
   $('modeDraft').onclick = modes.pick;
   $('modeArena').onclick = modes.gauntlet;
   $('modeRaid').onclick = modes.raid;
-  import('./daily.js?v=20261129210000').then((D) => D.mountDaily($('dailyRow'), { API, key: () => playerKey, name: () => (nameOk() ? heroName() : '') })).catch(() => {});
+  import('./daily.js?v=20261129220000').then((D) => D.mountDaily($('dailyRow'), { API, key: () => playerKey, name: () => (nameOk() ? heroName() : '') })).catch(() => {});
   duelLib().then((D) => D.mountDuel($('duelRow'), { API, key: () => playerKey, pool: () => pool, gear: () => gear, draft: (ctx, cls) => startClass(cls, ctx), home: () => { duelCtx = null; restart(); go('home'); } })).catch(() => {});
   for (const b of document.querySelectorAll('[data-mode]')) b.onclick = modes[b.dataset.mode];
   if (location.search.includes('gauntlet')) openArena();
@@ -1253,5 +1255,5 @@ async function boot() {
 }
 
 boot();
-import('../pvp/chat.js?v=20261129210000').then((m) => m.mountChat()).catch(() => {});
-import('./update.js?v=20261129210000').then((m) => m.showUpdate()).catch(() => {});
+import('../pvp/chat.js?v=20261129220000').then((m) => m.mountChat()).catch(() => {});
+import('./update.js?v=20261129220000').then((m) => m.showUpdate()).catch(() => {});

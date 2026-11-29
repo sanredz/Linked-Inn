@@ -1,4 +1,4 @@
-import { hash, rng, BUILDS } from '../draft/core.js?v=20261129080000';
+import { hash, rng, BUILDS } from '../draft/core.js?v=20261129090000';
 
 export const DAILY_EPOCH = 20784;
 export const DAILY_BOARD = 100;
@@ -14,6 +14,7 @@ export const TWISTS = [
 export const TWIST = Object.fromEntries(TWISTS.map((t) => [t.rule, t]));
 const CLASSES = Object.keys(BUILDS);
 
+const FORCE = { 20787: 'duel' };
 const memo = new Map();
 export function dailyOf(day) {
   const d = Math.max(DAILY_EPOCH, day);
@@ -24,6 +25,7 @@ export function dailyOf(day) {
     if (i === DAILY_EPOCH) { t = (r() * TWISTS.length) | 0; c = (r() * CLASSES.length) | 0; continue; }
     t = (t + 1 + ((r() * (TWISTS.length - 1)) | 0)) % TWISTS.length;
     c = (c + 1 + ((r() * (CLASSES.length - 1)) | 0)) % CLASSES.length;
+    if (FORCE[i]) t = TWISTS.findIndex((x) => x.rule === FORCE[i]);
   }
   const out = { day: d, rule: TWISTS[t].rule, cls: CLASSES[c], tree: 'daily' };
   memo.set(d, out);

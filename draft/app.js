@@ -163,7 +163,7 @@ function buildDoll() {
   const cell = (s) => `<button class="slot" id="s_${s}" data-slot="${s}"><span class="ic"><img alt=""></span><span class="tx"><b></b><small>${name[s]}</small></span></button>`;
   $('left').innerHTML = left.map(cell).join('');
   $('right').innerHTML = right.map(cell).join('');
-  const quick = (() => { try { const q = new URLSearchParams(location.search).get('quickpick'); if (q) localStorage.setItem('quickPick', q); return localStorage.getItem('quickPick') === '1'; } catch { return false; } })();
+  const quick = touch && (() => { try { const q = new URLSearchParams(location.search).get('quickpick'); if (q) localStorage.setItem('quickPick', q); return localStorage.getItem('quickPick') === '1'; } catch { return false; } })();
   for (const b of document.querySelectorAll('.slot')) {
     if (!(touch && quick)) { b.onclick = () => (touch ? inspect(b.dataset.slot) : choose(b.dataset.slot)); continue; }
     let held = false, timer = 0;

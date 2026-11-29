@@ -178,7 +178,7 @@ function buildDoll() {
     t.type = 'button';
     t.style.cssText = 'position:fixed;left:12px;bottom:58px;z-index:9000;padding:7px 12px;font:13px Friz,serif;color:#e9dfcb;border:1px solid #6b5a3a;border-radius:999px;background:rgba(10,7,4,.85)';
     t.textContent = quick ? 'Quick pick: on' : 'Quick pick: off';
-    t.onclick = () => { try { localStorage.setItem('quickPick', quick ? '0' : '1'); } catch {} location.reload(); };
+    t.onclick = () => { let on = false; try { on = localStorage.getItem('quickPick') !== '1'; localStorage.setItem('quickPick', on ? '1' : '0'); } catch {} t.textContent = on ? 'Quick pick: on (next pick)' : 'Quick pick: off (next pick)'; };
     document.body.append(t);
   }
   const qt = document.getElementById('qToggle');

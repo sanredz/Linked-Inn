@@ -1,8 +1,8 @@
-import * as C from './core.js?v=20261129181000';
-import './roundicons.js?v=20261129181000';
-import { Stage } from './stage.js?v=20261129181000';
-import { titleOf, glowOf } from './paths.js?v=20261129181000';
-import { askFeedback, askName, heroName, nameField, nameOk, notify, onName, syncName } from '../pvp/name.js?v=20261129181000';
+import * as C from './core.js?v=20261129190000';
+import './roundicons.js?v=20261129190000';
+import { Stage } from './stage.js?v=20261129190000';
+import { titleOf, glowOf } from './paths.js?v=20261129190000';
+import { askFeedback, askName, heroName, nameField, nameOk, notify, onName, syncName } from '../pvp/name.js?v=20261129190000';
 
 const API = location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? 'http://localhost:8789' : 'https://azeroth-draft.sanredz.workers.dev';
 const $ = (id) => document.getElementById(id);
@@ -51,7 +51,7 @@ let sharedRows = [], sharedOpen = 0, replayRun = null, replayStep = 0, replayBac
 let viewBuild = null, pool, gear, talents, stage, run, sig, offer = {}, spinning = false, chosenBuild = null, last = null, online = true, duelCtx = null, duelMod = null, duelWait = /^#duel=/.test(location.hash) ? Date.now() + 15000 : 0;
 const duelBusy = () => !!document.querySelector('.duelover') || (duelCtx ? ['draft', 'talents', 'fight'].includes(document.body.dataset.view) : Date.now() < duelWait);
 const duelDone = () => new Promise((r) => { const t = () => (duelBusy() ? setTimeout(t, 800) : r()); t(); });
-const duelLib = () => (duelMod ||= import('./duel.js?v=20261129181000'));
+const duelLib = () => (duelMod ||= import('./duel.js?v=20261129190000'));
 
 const row = (id) => pool.items[id] || retired[id];
 const taltip = (id, build) => {
@@ -193,7 +193,17 @@ function buildDoll() {
     r.onclick = () => {
       if (!run || !run.cls || spinning) return;
       const legend = [...Object.values(offer || {}), ...Object.values(run.picks || {})].some((id) => id && row(id) && row(id)[1] >= 5);
-      if (legend && !r.dataset.sure) { r.dataset.sure = '1'; r.textContent = 'Legendary here! Tap again to restart'; r.style.background = 'linear-gradient(#ffb15c,#ff8000)'; setTimeout(() => { delete r.dataset.sure; r.textContent = 'Restart'; r.style.background = 'linear-gradient(#ffe39a,#d5a548)'; }, 3000); return; }
+      if (legend) {
+        if (document.getElementById('qSure')) return;
+        const m = document.createElement('div');
+        m.id = 'qSure';
+        m.style.cssText = 'position:fixed;inset:0;z-index:9800;display:grid;place-items:center;background:rgba(0,0,0,.7)';
+        m.innerHTML = '<div style="width:min(300px,86vw);padding:20px;text-align:center;border-radius:14px;border:1px solid #ff8000;background:#0e0805;box-shadow:0 0 30px rgba(255,128,0,.35)"><b style="display:block;font:22px Friz,serif;color:#ff9a2e;margin-bottom:6px">A legendary is in play</b><small style="display:block;color:#c9b99a;margin-bottom:16px">Restart anyway?</small><button type="button" data-no style="display:block;width:100%;padding:12px;margin-bottom:10px;font:16px Friz,serif;border:0;border-radius:10px;background:linear-gradient(#ffe39a,#d5a548);color:#1a1006">Keep drafting</button><button type="button" data-yes style="display:block;width:100%;padding:10px;font:14px Friz,serif;border:1px solid #6b5a3a;border-radius:10px;background:none;color:#e9dfcb">Restart anyway</button></div>';
+        m.querySelector('[data-no]').onclick = () => m.remove();
+        m.querySelector('[data-yes]').onclick = () => { m.remove(); startClass(run.cls); };
+        document.body.append(m);
+        return;
+      }
       delete r.dataset.sure;
       r.textContent = 'Restart';
       r.style.background = 'linear-gradient(#ffe39a,#d5a548)';
@@ -866,7 +876,7 @@ function useCode(input = 'sIn', msg = 'sMsg') {
 let hearthLib = null;
 const hearthMod = async () => {
   if (!hearthLib) {
-    hearthLib = await import('./hearth.js?v=20261129181000');
+    hearthLib = await import('./hearth.js?v=20261129190000');
     hearthLib.setupHearth({ API, key: () => playerKey, Stage, gear, row: (id) => row(id), onChange: () => hearthLib.hearthBar($('hearthBar')) });
   }
   return hearthLib;
@@ -1158,19 +1168,19 @@ async function boot() {
     if (gauntletOpen) return dispatchEvent(new Event('resize'));
     gauntletOpen = true;
     $('gauntletRoot').innerHTML = '<div class="gload">Entering the arena</div>';
-    const { openGauntlet } = await import('../pvp/gauntlet.js?v=20261129181000');
+    const { openGauntlet } = await import('../pvp/gauntlet.js?v=20261129190000');
     await openGauntlet({ pool, gear, tooltip, PANE, QUALITY, ownedBy: (fn) => { gauntletOwned = fn; } }, $('gauntletRoot'));
   };
   const openRaid = async () => {
     go('raid');
     if (raidOpen) {
       dispatchEvent(new Event('resize'));
-      return (await import('../raid/raid.js?v=20261129181000')).backToRaids();
+      return (await import('../raid/raid.js?v=20261129190000')).backToRaids();
     }
     raidOpen = true;
     $('raidRoot').innerHTML = '<div class="gload">Entering Raid Draft</div>';
     try {
-      const raid = raidMod = await import('../raid/raid.js?v=20261129181000');
+      const raid = raidMod = await import('../raid/raid.js?v=20261129190000');
       await raid.openRaid({ pool, gear, tooltip, PANE, QUALITY, ownedBy: (fn) => { raidOwned = fn; }, held: () => (hearthLib ? hearthLib.held() : {}), after: () => refreshHearth() }, $('raidRoot'));
     } catch (err) {
       raidOpen = false;
@@ -1187,7 +1197,7 @@ async function boot() {
   const modes = { home: () => go('home'), pick: () => go('pick'), gauntlet: openArena, raid: openRaid, hearth: openHearth };
   mainView = 'home';
   loadTally();
-  import('./hall.js?v=20261129181000').then((m) => { m.mountHall($('hall'), { API, me: () => (nameOk() ? heroName() : ''), colors: C.CLASS_COLOR }); onName(() => m.refreshHall()); }).catch(() => {});
+  import('./hall.js?v=20261129190000').then((m) => { m.mountHall($('hall'), { API, me: () => (nameOk() ? heroName() : ''), colors: C.CLASS_COLOR }); onName(() => m.refreshHall()); }).catch(() => {});
   refreshHearth();
   $('hearthBar').onclick = (e) => { if (e.target.closest('[data-hearth]')) openHearth(); };
   $('sShow').onclick = () => flipCode('sCode', 'sShow');
@@ -1199,7 +1209,7 @@ async function boot() {
   $('modeDraft').onclick = modes.pick;
   $('modeArena').onclick = modes.gauntlet;
   $('modeRaid').onclick = modes.raid;
-  import('./daily.js?v=20261129181000').then((D) => D.mountDaily($('dailyRow'), { API, key: () => playerKey, name: () => (nameOk() ? heroName() : '') })).catch(() => {});
+  import('./daily.js?v=20261129190000').then((D) => D.mountDaily($('dailyRow'), { API, key: () => playerKey, name: () => (nameOk() ? heroName() : '') })).catch(() => {});
   duelLib().then((D) => D.mountDuel($('duelRow'), { API, key: () => playerKey, pool: () => pool, gear: () => gear, draft: (ctx, cls) => startClass(cls, ctx), home: () => { duelCtx = null; restart(); go('home'); } })).catch(() => {});
   for (const b of document.querySelectorAll('[data-mode]')) b.onclick = modes[b.dataset.mode];
   if (location.search.includes('gauntlet')) openArena();
@@ -1241,5 +1251,5 @@ async function boot() {
 }
 
 boot();
-import('../pvp/chat.js?v=20261129181000').then((m) => m.mountChat()).catch(() => {});
-import('./update.js?v=20261129181000').then((m) => m.showUpdate()).catch(() => {});
+import('../pvp/chat.js?v=20261129190000').then((m) => m.mountChat()).catch(() => {});
+import('./update.js?v=20261129190000').then((m) => m.showUpdate()).catch(() => {});

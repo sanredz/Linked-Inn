@@ -172,6 +172,17 @@ function buildDoll() {
     b.oncontextmenu = (e) => e.preventDefault();
     b.onclick = () => { if (held) { held = false; return; } choose(b.dataset.slot); };
   }
+  if (touch && !document.getElementById('qToggle')) {
+    const t = document.createElement('button');
+    t.id = 'qToggle';
+    t.type = 'button';
+    t.style.cssText = 'position:fixed;left:12px;bottom:58px;z-index:9000;padding:7px 12px;font:13px Friz,serif;color:#e9dfcb;border:1px solid #6b5a3a;border-radius:999px;background:rgba(10,7,4,.85)';
+    t.textContent = quick ? 'Quick pick: on' : 'Quick pick: off';
+    t.onclick = () => { try { localStorage.setItem('quickPick', quick ? '0' : '1'); } catch {} location.reload(); };
+    document.body.append(t);
+  }
+  const qt = document.getElementById('qToggle');
+  if (qt) qt.hidden = document.body.dataset.view !== 'draft';
   if (quick && !document.getElementById('qRestart')) {
     const r = document.createElement('button');
     r.id = 'qRestart';

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { FIRES, BANNERS, BANNER_HOOKS, REWARD, decorOf, rewardFor } from './paths.js?v=20261129160000';
-import { paintBanner, bannerThumb, loadEmblems } from './banners.js?v=20261129160000';
-import { BANNER_TIERS } from './paths.js?v=20261129160000';
+import { FIRES, BANNERS, BANNER_HOOKS, REWARD, decorOf, rewardFor } from './paths.js?v=20261129170000';
+import { paintBanner, bannerThumb, loadEmblems } from './banners.js?v=20261129170000';
+import { BANNER_TIERS } from './paths.js?v=20261129170000';
 
 const ROOT = 'assets/draft/hall/';
 const AREAS = [

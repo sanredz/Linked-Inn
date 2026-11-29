@@ -1,4 +1,4 @@
-import { boonsOf } from './boons.js?v=20261129160000';
+import { boonsOf } from './boons.js?v=20261129170000';
 
 const CASTER = ['PRIEST', 'MAGE', 'WARLOCK'];
 const MANA = ['PALADIN', 'HUNTER', 'PRIEST', 'SHAMAN', 'MAGE', 'WARLOCK', 'DRUID'];

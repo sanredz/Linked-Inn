@@ -26,3 +26,7 @@
 @media (prefers-reduced-motion: reduce) {
   .gates { transition: none; }
 }
+.wkpick { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid #3a2f1c; border-radius: 999px; background: rgba(0, 0, 0, .35); vertical-align: middle; }
+.wkpick button { padding: 3px 10px; font: 12.5px "Friz", serif; color: #a89c88; cursor: pointer; border: 0; border-radius: 999px; background: none; }
+.wkpick button:hover { color: #e9dfcb; }
+.wkpick button.on { color: #1a1006; background: linear-gradient(#f8d36b, #c9963a); }

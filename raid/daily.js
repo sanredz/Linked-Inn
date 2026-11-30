@@ -1,10 +1,12 @@
-import { hash, rng, BUILDS } from '../draft/core.js?v=20261130080000';
+import { hash, rng, BUILDS } from '../draft/core.js?v=20261130120000';
 
 export const DAILY_EPOCH = 20784;
 export const DAILY_BOARD = 100;
 const DAY = 864e5, RESET = 5 * 36e5;
 export const dayNow = (at = Date.now()) => Math.floor((at - RESET) / DAY);
 export const dayEnds = (day) => (day + 1) * DAY + RESET;
+export const weekOf = (at = Date.now()) => { const d = dayNow(at); return d - ((d + 1) % 7); };
+export const weekFrom = (at = Date.now()) => weekOf(at) * DAY + RESET;
 export const TWISTS = [
   { rule: 'veil', name: 'The Veiled Dream', short: 'Veiled', icon: 132123, color: '#b8c8ff', text: 'Every item is hidden in mist. You see only its slot, its rarity and a whisper of its stats until you keep it. Three redreams reshape your latest pick.' },
   { rule: 'grow', name: 'Overgrowth', short: 'Overgrowth', icon: 136074, color: '#8fd67a', text: 'Each time you keep an item, the Dream grows one of the others into your hero. Wither the ones you do not want first.' },

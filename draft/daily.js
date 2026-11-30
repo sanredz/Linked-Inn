@@ -1,6 +1,6 @@
-import { CLASS_NAME, CLASS_COLOR, BUILDS, SLOTS } from './core.js?v=20261130080000';
-import { TWISTS, TWIST, DAILY_EPOCH, dayNow } from '../raid/daily.js?v=20261130080000';
-import { titleOf } from './paths.js?v=20261130080000';
+import { CLASS_NAME, CLASS_COLOR, BUILDS, SLOTS } from './core.js?v=20261130120000';
+import { TWISTS, TWIST, DAILY_EPOCH, dayNow } from '../raid/daily.js?v=20261130120000';
+import { titleOf } from './paths.js?v=20261130120000';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const QUALITY = ['#9d9d9d', '#ffffff', '#1eff00', '#0070dd', '#a335ee', '#ff8000'];
@@ -61,7 +61,7 @@ function drawRow() {
 }
 
 async function play() {
-  const d = info, m = await import('../raid/trialsui.js?v=20261130080000');
+  const d = info, m = await import('../raid/trialsui.js?v=20261130120000');
   m.openTrial('daily', {
     API: lib.API,
     daily: { day: d.day, rule: d.rule, cls: d.cls, epoch: DAILY_EPOCH, moves: d.you && d.you.moves },
@@ -111,6 +111,10 @@ async function drawSheet() {
     const bar = me ? `<button type="button" class="dyme" data-me="${inList ? `${pre}${inList.pos}` : 'me'}" aria-expanded="false"><span class="dymepos"><small>Your place</small><b>#${me.pos}</b></span><span class="dymeof">of ${played} ${played === 1 ? 'hero' : 'heroes'}${me.pos > rows.length ? `<small>Top ${rows.length} shown above</small>` : ''}</span><span class="dyspec">${me.rule === 'duel' && me.shade != null ? `${me.dps.toFixed(1)} vs ${me.shade.toFixed(1)}` : esc(specOf(info.cls, me.build))}</span>${val(me)}</button>` : '';
     return `<div class="dyboard"><ol class="dylist dyscroll">${rows.map((r) => line(r, `${pre}${r.pos}`)).join('')}</ol>${bar}</div>`;
   };
+  const wk = info.week, wline = (r, me) => `<li class="${me ? 'me' : ''}"><button type="button" tabindex="-1"><span class="dypos">${r.pos <= 3 ? `<i class="m${r.pos}">${r.pos}</i>` : r.pos}</span><span class="dyname">${esc(r.name)}${titleOf(r.t) ? `<small>${esc(titleOf(r.t))}</small>` : ''}</span><span class="dyspec">${r.days} ${r.days === 1 ? 'day' : 'days'}</span><b>${r.pts}</b></button></li>`;
+  const week = !wk ? '<p class="dyempty">The weekly board could not be reached.</p>' : `<p class="dywk">Every day you earn a point for each hero you place at or above, yourself included. Points add up until the weekly reset on Wednesday.</p>
+    <h4 class="dyh">This week<small>${wk.played} ${wk.played === 1 ? 'hero' : 'heroes'}</small></h4>
+    ${wk.rows.length ? `<div class="dyboard"><ol class="dylist dyscroll">${wk.rows.map((r) => wline(r, r.mine)).join('')}</ol>${wk.you ? `<div class="dyme"><span class="dymepos"><small>Your place</small><b>#${wk.you.pos}</b></span><span class="dymeof">of ${wk.played} ${wk.played === 1 ? 'hero' : 'heroes'}</span><span class="dyspec">${wk.you.days} ${wk.you.days === 1 ? 'day' : 'days'}</span><b>${wk.you.pts}</b></div>` : ''}</div>` : '<p class="dyempty">No heroes have finished a Daily Draft this week yet.</p>'}`;
   const you = info.you;
   const cta = !you ? `<button type="button" class="dyplay" data-play>Begin today's draft</button><p class="dyonce">One walk per day. It counts as soon as you begin.</p>` : you.state === 'live' ? '<button type="button" class="dyplay" data-play>Continue your draft</button>' : you.state === 'done' ? `<p class="dyyou">You placed <b>${you.pos === 1 ? 'first' : `#${you.pos}`}</b> with <b>${you.rule === 'duel' && you.shade != null ? `${signed(you.score)}</b> DPS against the Shade` : `${you.dps.toFixed(1)}</b> DPS`}. Come back after the reset for a new twist.</p>` : '';
   const today = `<div class="dyhero" style="--tw:${t.color}">
@@ -126,8 +130,8 @@ async function drawSheet() {
     ${y.rows.length ? `<h4 class="dyh">Top heroes</h4>${board(y.rows, y.you, 'y', y.played)}` : '<p class="dyempty">No heroes walked that day.</p>'}` : '<p class="dyempty">The first Daily Draft is today.</p>';
   sheet.innerHTML = `<div class="duelbox dybox"><button type="button" class="dx" aria-label="Close">&times;</button>
     <span class="dkick">Daily Draft · Day ${dayNo(info.day)}</span>
-    <div class="dytabs" role="tablist"><button type="button" role="tab" data-tab="today" aria-selected="${tab === 'today'}" class="${tab === 'today' ? 'on' : ''}">Today</button><button type="button" role="tab" data-tab="yesterday" aria-selected="${tab !== 'today'}" class="${tab !== 'today' ? 'on' : ''}" ${y ? '' : 'disabled'}>Yesterday</button></div>
-    ${tab === 'today' ? today : past}
+    <div class="dytabs" role="tablist"><button type="button" role="tab" data-tab="today" aria-selected="${tab === 'today'}" class="${tab === 'today' ? 'on' : ''}">Today</button><button type="button" role="tab" data-tab="yesterday" aria-selected="${tab === 'yesterday'}" class="${tab === 'yesterday' ? 'on' : ''}" ${y ? '' : 'disabled'}>Yesterday</button><button type="button" role="tab" data-tab="week" aria-selected="${tab === 'week'}" class="${tab === 'week' ? 'on' : ''}">This week</button></div>
+    ${tab === 'today' ? today : tab === 'week' ? week : past}
   </div>`;
   sheet.querySelector('.dx').onclick = closeSheet;
   for (const b of sheet.querySelectorAll('[data-tab]')) b.onclick = () => { sheet.dataset.tab = b.dataset.tab; drawSheet(); };

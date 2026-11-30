@@ -1,4 +1,4 @@
-import { BOONS } from '../pvp/boons.js?v=20261130080000';
+import { BOONS } from '../pvp/boons.js?v=20261130120000';
 
 export const ANY = { id: 'any', name: 'Hearth', art: 'assets/icons/134414.png' };
 export const MODES = [

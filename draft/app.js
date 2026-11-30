@@ -1,8 +1,8 @@
-import * as C from './core.js?v=20261130080000';
-import './roundicons.js?v=20261130080000';
-import { Stage } from './stage.js?v=20261130080000';
-import { titleOf, glowOf } from './paths.js?v=20261130080000';
-import { askFeedback, askName, heroName, nameField, nameOk, notify, onName, syncName } from '../pvp/name.js?v=20261130080000';
+import * as C from './core.js?v=20261130120000';
+import './roundicons.js?v=20261130120000';
+import { Stage } from './stage.js?v=20261130120000';
+import { titleOf, glowOf } from './paths.js?v=20261130120000';
+import { askFeedback, askName, heroName, nameField, nameOk, notify, onName, syncName } from '../pvp/name.js?v=20261130120000';
 
 const API = location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? 'http://localhost:8789' : 'https://azeroth-draft.sanredz.workers.dev';
 const $ = (id) => document.getElementById(id);
@@ -50,7 +50,7 @@ let sharedRows = [], sharedOpen = 0, replayRun = null, replayStep = 0, replayBac
 let viewBuild = null, pool, gear, talents, stage, run, sig, offer = {}, spinning = false, chosenBuild = null, last = null, online = true, duelCtx = null, duelMod = null, duelWait = /^#duel=/.test(location.hash) ? Date.now() + 15000 : 0;
 const duelBusy = () => !!document.querySelector('.duelover') || (duelCtx ? ['draft', 'talents', 'fight'].includes(document.body.dataset.view) : Date.now() < duelWait);
 const duelDone = () => new Promise((r) => { const t = () => (duelBusy() ? setTimeout(t, 800) : r()); t(); });
-const duelLib = () => (duelMod ||= import('./duel.js?v=20261130080000'));
+const duelLib = () => (duelMod ||= import('./duel.js?v=20261130120000'));
 
 const row = (id) => pool.items[id] || retired[id];
 const taltip = (id, build) => {
@@ -582,7 +582,20 @@ function specRow(el, cls, classes) {
   for (const b of el.children) b.onclick = () => board(b.dataset.c, b.dataset.s);
 }
 
-let boardClass = 'ALL', boardSpec = '', boardFind = '', boardTicket = 0, findTimer = 0;
+let boardClass = 'ALL', boardSpec = '', boardFind = '', boardTicket = 0, findTimer = 0, boardWeek = false;
+function weekPick() {
+  for (const id of ['bCount', 'rCount']) {
+    const c = $(id);
+    if (!c) continue;
+    let w = c.parentElement.querySelector('.wkpick');
+    if (!w) {
+      c.insertAdjacentHTML('afterend', '<span class="wkpick"><button type="button" data-wk="">All time</button><button type="button" data-wk="1">This week</button></span>');
+      w = c.parentElement.querySelector('.wkpick');
+      for (const b of w.children) b.onclick = () => { boardWeek = !!b.dataset.wk; board(boardClass, boardSpec); };
+    }
+    for (const b of w.children) b.classList.toggle('on', !!b.dataset.wk === boardWeek);
+  }
+}
 async function board(cls, spec = '') {
   boardClass = cls;
   boardSpec = spec;
@@ -590,15 +603,16 @@ async function board(cls, spec = '') {
   for (const b of document.querySelectorAll('#bFilter button')) b.classList.toggle('on', b.dataset.c === cls);
   specRow($('bSpec'), cls, Object.keys(C.SPECS[cls] || {}).length > 1 ? [[cls, '', 'All specs']] : []);
   if (result && run) specRow($('rSpec'), run.cls, [['ALL', '', 'All classes'], [run.cls, '', C.CLASS_NAME[run.cls]]]);
+  weekPick();
   const el = $(result ? 'boardResult' : 'board'), count = $(result ? 'rCount' : 'bCount'), find = boardFind.trim();
   try {
-    const r = await fetch(`${API}/board?cls=${cls}${spec ? `&spec=${encodeURIComponent(spec)}` : ''}${find ? `&q=${encodeURIComponent(find)}` : ''}`);
+    const r = await fetch(`${API}/board?cls=${cls}${spec ? `&spec=${encodeURIComponent(spec)}` : ''}${find ? `&q=${encodeURIComponent(find)}` : ''}${boardWeek ? '&span=week' : ''}`);
     if (!r.ok) throw 0;
     const d = await r.json();
     if (ticket !== boardTicket) return;
     const plural = (n) => `${n.toLocaleString()} run${n === 1 ? '' : 's'}`;
-    count.textContent = find ? `${d.matched.toLocaleString()} of ${plural(d.total)}` : plural(d.total);
-    if (!d.rows.length) { el.innerHTML = `<div class="empty">${find ? 'Nobody with that name here.' : 'No runs yet. Be the first on the board.'}</div>`; return; }
+    count.textContent = (find ? `${d.matched.toLocaleString()} of ${plural(d.total)}` : plural(d.total)) + (boardWeek ? ' this week' : '');
+    if (!d.rows.length) { el.innerHTML = `<div class="empty">${find ? 'Nobody with that name here.' : boardWeek ? 'No runs yet this week. Be the first.' : 'No runs yet. Be the first on the board.'}</div>`; return; }
     el.classList.toggle('ranks', !!find);
     el.innerHTML = (find ? '<p class="rw rh"><span>Overall</span><span>Class</span></p>' : '') + d.rows.map((x) => {
       const b = (C.BUILDS[x.cls] || []).find((q) => q.id === x.build);
@@ -846,7 +860,7 @@ function useCode(input = 'sIn', msg = 'sMsg') {
 let hearthLib = null;
 const hearthMod = async () => {
   if (!hearthLib) {
-    hearthLib = await import('./hearth.js?v=20261130080000');
+    hearthLib = await import('./hearth.js?v=20261130120000');
     hearthLib.setupHearth({ API, key: () => playerKey, Stage, gear, row: (id) => row(id), onChange: () => hearthLib.hearthBar($('hearthBar')) });
   }
   return hearthLib;
@@ -1138,19 +1152,19 @@ async function boot() {
     if (gauntletOpen) return dispatchEvent(new Event('resize'));
     gauntletOpen = true;
     $('gauntletRoot').innerHTML = '<div class="gload">Entering the arena</div>';
-    const { openGauntlet } = await import('../pvp/gauntlet.js?v=20261130080000');
+    const { openGauntlet } = await import('../pvp/gauntlet.js?v=20261130120000');
     await openGauntlet({ pool, gear, tooltip, PANE, QUALITY, ownedBy: (fn) => { gauntletOwned = fn; } }, $('gauntletRoot'));
   };
   const openRaid = async () => {
     go('raid');
     if (raidOpen) {
       dispatchEvent(new Event('resize'));
-      return (await import('../raid/raid.js?v=20261130080000')).backToRaids();
+      return (await import('../raid/raid.js?v=20261130120000')).backToRaids();
     }
     raidOpen = true;
     $('raidRoot').innerHTML = '<div class="gload">Entering Raid Draft</div>';
     try {
-      const raid = raidMod = await import('../raid/raid.js?v=20261130080000');
+      const raid = raidMod = await import('../raid/raid.js?v=20261130120000');
       await raid.openRaid({ pool, gear, tooltip, PANE, QUALITY, ownedBy: (fn) => { raidOwned = fn; }, held: () => (hearthLib ? hearthLib.held() : {}), after: () => refreshHearth() }, $('raidRoot'));
     } catch (err) {
       raidOpen = false;
@@ -1167,7 +1181,7 @@ async function boot() {
   const modes = { home: () => go('home'), pick: () => go('pick'), gauntlet: openArena, raid: openRaid, hearth: openHearth };
   mainView = 'home';
   loadTally();
-  import('./hall.js?v=20261130080000').then((m) => { m.mountHall($('hall'), { API, me: () => (nameOk() ? heroName() : ''), colors: C.CLASS_COLOR }); onName(() => m.refreshHall()); }).catch(() => {});
+  import('./hall.js?v=20261130120000').then((m) => { m.mountHall($('hall'), { API, me: () => (nameOk() ? heroName() : ''), colors: C.CLASS_COLOR }); onName(() => m.refreshHall()); }).catch(() => {});
   refreshHearth();
   $('hearthBar').onclick = (e) => { if (e.target.closest('[data-hearth]')) openHearth(); };
   $('sShow').onclick = () => flipCode('sCode', 'sShow');
@@ -1179,7 +1193,7 @@ async function boot() {
   $('modeDraft').onclick = modes.pick;
   $('modeArena').onclick = modes.gauntlet;
   $('modeRaid').onclick = modes.raid;
-  import('./daily.js?v=20261130080000').then((D) => D.mountDaily($('dailyRow'), { API, key: () => playerKey, name: () => (nameOk() ? heroName() : '') })).catch(() => {});
+  import('./daily.js?v=20261130120000').then((D) => D.mountDaily($('dailyRow'), { API, key: () => playerKey, name: () => (nameOk() ? heroName() : '') })).catch(() => {});
   duelLib().then((D) => D.mountDuel($('duelRow'), { API, key: () => playerKey, pool: () => pool, gear: () => gear, draft: (ctx, cls) => startClass(cls, ctx), home: () => { duelCtx = null; restart(); go('home'); } })).catch(() => {});
   for (const b of document.querySelectorAll('[data-mode]')) b.onclick = modes[b.dataset.mode];
   if (location.search.includes('gauntlet')) openArena();
@@ -1221,5 +1235,5 @@ async function boot() {
 }
 
 boot();
-import('../pvp/chat.js?v=20261130080000').then((m) => m.mountChat()).catch(() => {});
-import('./update.js?v=20261130080000').then((m) => m.showUpdate()).catch(() => {});
+import('../pvp/chat.js?v=20261130120000').then((m) => m.mountChat()).catch(() => {});
+import('./update.js?v=20261130120000').then((m) => m.showUpdate()).catch(() => {});

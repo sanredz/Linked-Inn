@@ -1,22 +1,22 @@
-import { MILESTONES, RAIDS, tierOf } from './bosses.js?v=20261130080000';
-import { titleOf } from '../draft/paths.js?v=20261130080000';
-import { BONUS, choiceOf, makeParty, partyBonuses, stacks } from './roles.js?v=20261130080000';
-import { bossHealth, enrageTime, explain, fight } from './engine.js?v=20261130080000';
-import { boonById } from './boons.js?v=20261130080000';
-import { RaidScene } from './scene.js?v=20261130080000';
-import { resultHtml } from '../pvp/arena.js?v=20261130080000';
-import { CLASS_COLOR } from '../draft/core.js?v=20261130080000';
-import { bindName, heroName, nameField, nameOk } from '../pvp/name.js?v=20261130080000';
+import { MILESTONES, RAIDS, tierOf } from './bosses.js?v=20261130120000';
+import { titleOf } from '../draft/paths.js?v=20261130120000';
+import { BONUS, choiceOf, makeParty, partyBonuses, stacks } from './roles.js?v=20261130120000';
+import { bossHealth, enrageTime, explain, fight } from './engine.js?v=20261130120000';
+import { boonById } from './boons.js?v=20261130120000';
+import { RaidScene } from './scene.js?v=20261130120000';
+import { resultHtml } from '../pvp/arena.js?v=20261130120000';
+import { CLASS_COLOR } from '../draft/core.js?v=20261130120000';
+import { bindName, heroName, nameField, nameOk } from '../pvp/name.js?v=20261130120000';
 import { goalsHtml, loadWar } from '../gates.js?v=20261123145643';
-import { shouldShow, playOpening } from './aqopen.js?v=20261130080000';
-import { makeWorld } from './worldui.js?v=20261130080000';
-import { WORLD } from './world.js?v=20261130080000';
-import { PIECES, LIGHT, earned } from './attune.js?v=20261130080000';
-import { walkout } from './wloot.js?v=20261130080000';
-import { consumeDrops, TIERS as CTIERS, CONSUMABLES } from './consumables.js?v=20261130080000';
-import { dropsIn, dropBosses, setOpen, known } from './satchel.js?v=20261130080000';
-import { LOOT as WLOOT, KEY as WKEY } from './worldloot.js?v=20261130080000';
-import { HEROIC, CLASS_NAME, DRAFT_PICKS, FORGE, INGOT, INGOTS, SCEPTER, SHARDS, collect, ROLES, ROLE_NAME, addHero, classesFor, currentBoss, boonOffer, draftOffers, bossAt, effectiveTwist, fightSeed, killed, modsFor, newRun, partyStats, passDraft, receivers, reroll, resolveFight, skipSpoils, specsFor, spoilOffers, starterPicks, take, targetsOf, takeBoon, twistFor, worth } from './run.js?v=20261130080000';
+import { shouldShow, playOpening } from './aqopen.js?v=20261130120000';
+import { makeWorld } from './worldui.js?v=20261130120000';
+import { WORLD } from './world.js?v=20261130120000';
+import { PIECES, LIGHT, earned } from './attune.js?v=20261130120000';
+import { walkout } from './wloot.js?v=20261130120000';
+import { consumeDrops, TIERS as CTIERS, CONSUMABLES } from './consumables.js?v=20261130120000';
+import { dropsIn, dropBosses, setOpen, known } from './satchel.js?v=20261130120000';
+import { LOOT as WLOOT, KEY as WKEY } from './worldloot.js?v=20261130120000';
+import { HEROIC, CLASS_NAME, DRAFT_PICKS, FORGE, INGOT, INGOTS, SCEPTER, SHARDS, collect, ROLES, ROLE_NAME, addHero, classesFor, currentBoss, boonOffer, draftOffers, bossAt, effectiveTwist, fightSeed, killed, modsFor, newRun, partyStats, passDraft, receivers, reroll, resolveFight, skipSpoils, specsFor, spoilOffers, starterPicks, take, targetsOf, takeBoon, twistFor, worth } from './run.js?v=20261130120000';
 
 const KEY = 'raidRun', WHO = 'gauntletWho';
 const API = location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? 'http://localhost:8789' : 'https://azeroth-draft.sanredz.workers.dev';
@@ -310,7 +310,7 @@ function sealDemo() {
 
 function gongFirst() {
   openingShown = true;
-  if (!document.querySelector('link[href$="aqopen.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="raid/aqopen.css?v=20261130080000">');
+  if (!document.querySelector('link[href$="aqopen.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="raid/aqopen.css?v=20261130120000">');
   playOpening(war, { onEnter: () => begin('aq20') });
 }
 
@@ -318,7 +318,7 @@ function maybeOpening() {
   const forced = new URLSearchParams(location.search).has('aqopen');
   if (openingShown || !root || !warDone || !forced) return;
   openingShown = true;
-  if (!document.querySelector('link[href$="aqopen.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="raid/aqopen.css?v=20261130080000">');
+  if (!document.querySelector('link[href$="aqopen.css"]')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="raid/aqopen.css?v=20261130120000">');
   setTimeout(() => playOpening(war || { goals: [] }, { onEnter: () => { const b = root && root.querySelector('[data-act="begin"][data-raid="aq20"]'); if (b) b.click(); } }), 500);
 }
 
@@ -435,18 +435,19 @@ function rowDetail(r) {
   return `<div class="rrundetail"><div class="rrunheroes">${heroes}</div>${boons}</div>`;
 }
 
+let boardWeek = false;
 function boardHtml() {
   const sealedBoss = (id) => { const a = world && world.attune(id); return !!(a && !a.forged); };
   if (WORLD[boardRaid] && sealedBoss(boardRaid)) boardRaid = LIVE()[0] || 'mc';
   const isWorld = !!WORLD[boardRaid], last = isWorld ? '' : RAIDS[boardRaid].bosses.at(-1).name.split(' ')[0];
   const tabs = [...LIVE().map((id) => [id, RAIDS[id].name]), ...SOON(), ...Object.values(WORLD).filter((b) => !sealedBoss(b.id)).map((b) => [b.id, b.name])];
-  const head = `<div class="rboardhead"><h3>Leaderboard <em>${isWorld ? `most kills of ${esc(WORLD[boardRaid].name)}` : `highest damage to ${esc(last)}`}</em></h3><div class="rboardtabs">${tabs.map(([id, name]) => `<button class="gmini ${id === boardRaid ? 'on' : ''} ${WORLD[id] ? 'wbtab' : ''}" data-board="${id}"${WORLD[id] || (RAIDS[id] && (LIVE().includes(id) || TEST || (war && war.early))) ? '' : ' disabled'}>${name}</button>`).join('')}</div></div>`;
+  const head = `<div class="rboardhead"><h3>Leaderboard <em>${isWorld ? `most kills of ${esc(WORLD[boardRaid].name)}` : `highest damage to ${esc(last)}`}</em></h3>${isWorld ? '' : `<span class="wkpick"><button type="button" data-wk="" class="${boardWeek ? '' : 'on'}">All time</button><button type="button" data-wk="1" class="${boardWeek ? 'on' : ''}">This week</button></span>`}<div class="rboardtabs">${tabs.map(([id, name]) => `<button class="gmini ${id === boardRaid ? 'on' : ''} ${WORLD[id] ? 'wbtab' : ''}" data-board="${id}"${WORLD[id] || (RAIDS[id] && (LIVE().includes(id) || TEST || (war && war.early))) ? '' : ' disabled'}>${name}</button>`).join('')}</div></div>`;
   const filter = root && root.querySelector('.rboardfilter');
   if (filter) filter.hidden = isWorld;
   if (isWorld) return head + (world ? world.boardHtml(boardRaid) : '');
   if (!board) return `${head}<p>The board could not be reached.</p>`;
-  const filtered = boardFind.trim() || ROLES.some((r) => boardPick[r]), count = boardCount ? `<p class="rboardcount">${filtered ? `${num(boardCount.matched)} of ${num(boardCount.total)}` : num(boardCount.total)} ${boardCount.total === 1 ? 'run' : 'runs'}</p>` : '';
-  if (!board.length) return `${head}${count}<p>${filtered ? 'No runs match these filters.' : `Nobody has reached ${esc(last)} yet.`}</p>`;
+  const filtered = boardFind.trim() || ROLES.some((r) => boardPick[r]), count = boardCount ? `<p class="rboardcount">${filtered ? `${num(boardCount.matched)} of ${num(boardCount.total)}` : num(boardCount.total)} ${boardCount.total === 1 ? 'run' : 'runs'}${boardWeek ? ' this week' : ''}</p>` : '';
+  if (!board.length) return `${head}${count}<p>${filtered ? 'No runs match these filters.' : `Nobody has reached ${esc(last)} yet${boardWeek ? ' this week' : ''}.`}</p>`;
   return head + count + board.map((r, i) => `<div class="rrun ${i === boardRow ? 'open' : ''} ${r.mine ? 'mine' : ''}"><button class="rrow" data-row="${i}" aria-expanded="${i === boardRow}"><span>${r.pos || i + 1}</span><b>${esc(r.name)}${titleOf(r.t) ? `<small class="ttl">${esc(titleOf(r.t))}</small>` : ''}${(r.mounts || []).map((m) => `<img class="rmicon" src="assets/icons/${m.icon}.png" alt="${esc(m.name)}" title="${esc(m.name)}">`).join('')}</b><span class="rclassrow">${r.party.map((c) => `<img src="assets/classes/${c}.png" alt="${c}">`).join('')}</span><em>${num(r.score)}</em><i class="rchev"></i></button>${i === boardRow ? rowDetail(r) : ''}</div>`).join('');
 }
 
@@ -585,7 +586,7 @@ async function loadBoard() {
     if (ticket === boardTicket && root) root.querySelector('.rboardlist').innerHTML = boardHtml();
     return;
   }
-  const ticket = ++boardTicket, picks = ROLES.filter((r) => boardPick[r]).map((r) => `&${r}=${boardPick[r]}`).join(''), find = boardFind.trim();
+  const ticket = ++boardTicket, picks = (boardWeek ? '&span=week' : '') + ROLES.filter((r) => boardPick[r]).map((r) => `&${r}=${boardPick[r]}`).join(''), find = boardFind.trim();
   try {
     const r = await fetch(`${API}/raid/board?raid=${boardRaid}&who=${who()}${picks}${find ? `&q=${encodeURIComponent(find)}` : ''}`);
     const d = r.ok ? await r.json() : null;

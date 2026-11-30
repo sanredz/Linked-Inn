@@ -1,4 +1,4 @@
-import { hash, rng, BUILDS } from '../draft/core.js?v=20261129230000';
+import { hash, rng, BUILDS } from '../draft/core.js?v=20261130080000';
 
 export const DAILY_EPOCH = 20784;
 export const DAILY_BOARD = 100;

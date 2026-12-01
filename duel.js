@@ -433,7 +433,7 @@
         const near = endT - R.t < 1.3;
         stageEl.classList.toggle('slowmo', near && !R.skip && !CALM);
         R.t = R.skip ? endT : Math.min(endT, R.t + dt * R.speed * (near && !CALM ? 0.35 : 1));
-        const i = Math.min(rec.frames.length - 1, Math.floor(R.t / 0.2) + 1);
+        const i = Math.min(rec.frames.length - 1, Math.floor(R.t / 0.2));
         if (i !== shown) {
           const f = rec.frames[i];
           shown = i;
@@ -555,7 +555,7 @@
         const p = arena.playing;
         if (p) {
           const endT = rec.frames[rec.frames.length - 1].t, t = Math.min(endT, p.t);
-          const i = Math.min(rec.frames.length - 1, Math.floor(t / 0.2) + 1);
+          const i = Math.min(rec.frames.length - 1, Math.floor(t / 0.2));
           if (i !== shown) { shown = i; const f = rec.frames[i]; setBars(root, 0, f.a); setBars(root, 1, f.b); root.querySelector('.du-clock b').textContent = f.t.toFixed(1); }
           stageEl.classList.toggle('slowmo', endT - t < 1 && !CALM);
         }

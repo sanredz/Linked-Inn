@@ -1142,6 +1142,7 @@ async function boot() {
   const go = (view) => {
     if (view !== 'hearth' && hearthLib) hearthLib.leaveHearth();
     mainView = view;
+    if (window.liHit) window.liHit(`draft-${view}`);
     show(view);
     if (view !== 'hearth') setTimeout(() => duelDone().then(callForge).then(callFeedback), 600);
     for (const b of document.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === view);
@@ -1198,6 +1199,7 @@ async function boot() {
   for (const b of document.querySelectorAll('[data-mode]')) b.onclick = modes[b.dataset.mode];
   if (location.search.includes('gauntlet')) openArena();
   if (location.search.includes('raid')) openRaid();
+  if (mainView === 'home' && window.liHit) window.liHit('draft-home');
   $('noteLink').onclick = (e) => {
     e.preventDefault();
     $('notes').open = true;

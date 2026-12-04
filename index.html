@@ -2095,6 +2095,7 @@ if (!me && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]dev/.t
 </script>
 <link rel="stylesheet" href="gates.css?v=20261110220841">
 <script type="module" src="gates.js?v=20261110220841"></script>
+<script src="hits.js?v=20261204120000"></script>
 <script type="module" src="omen.js?v=20261121153838"></script>
 </head>
 <body data-view="crafting">
@@ -5094,6 +5095,7 @@ window.LI_CH = (() => { try { const c = new URLSearchParams(location.search).get
   }
   function render() {
     document.body.dataset.view = view;
+    if (window.liHit) window.liHit(view);
     document.body.classList.remove('chaos');
     const v = VIEWS[view];
     document.getElementById('kicker').textContent = v.kicker;

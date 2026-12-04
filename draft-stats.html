@@ -66,7 +66,7 @@ const CC = { WARRIOR: '#C69B6D', PALADIN: '#F48CBA', HUNTER: '#AAD372', ROGUE: '
 const cls = (c) => `<span class="cls" style="color:${CC[c] || '#d8c8a8'}">${esc((c || '').charAt(0) + (c || '').slice(1).toLowerCase())}</span>`;
 const tile = (v, l) => `<div class="tile"><b>${esc(v)}</b><small>${esc(l)}</small></div>`;
 const table = (head, rows) => (rows.length ? `<div class="wrap"><table><tr>${head.map((h) => `<th${h.startsWith('#') ? ' class="n"' : ''}>${esc(h.replace(/^#/, ''))}</th>`).join('')}</tr>${rows.join('')}</table></div>` : '<p>Nothing in this range.</p>');
-const TABS = [['all', 'Overview'], ['gear', 'Gear Draft'], ['arena', 'Arena'], ['raid', 'Raids'], ['kazzak', 'Kazzak'], ['dragons', 'Dragons'], ['trials', 'Dream Trials'], ['daily', 'Daily Draft'], ['duel', 'Challenges']];
+const TABS = [['all', 'Overview'], ['gear', 'Gear Draft'], ['arena', 'Arena'], ['raid', 'Raids'], ['kazzak', 'Kazzak'], ['dragons', 'Dragons'], ['trials', 'Dream Trials'], ['daily', 'Daily Draft'], ['duel', 'Challenges'], ['visits', 'Visits']];
 const RANGES = [[24, 'Last 24h'], [168, '7 days'], [720, '30 days'], [0, 'All time']];
 const pref = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -173,6 +173,17 @@ function kazzak(d, m) {
     <div class="wrap"><table><tr><th>Player</th><th class="n">Seals</th><th>Pieces / Paladin runs</th><th class="n">Raids</th><th class="n">Last</th></tr>${d.players.map((p) => `<tr><td>${esc(p.name)}</td><td class="n ${p.steps === 6 ? 's6' : p.steps === 5 ? 's5' : ''}">${p.steps}/6</td><td>${p.pieces.map((x) => `<span class="tag">${RAID[x]}</span>`).join('')}${p.light.map((x) => `<span class="tag l">${RAID[x]} Light</span>`).join('') || (p.pieces.length ? '' : '–')}</td><td class="n">${p.raids}</td><td class="n">${ago(p.last)}</td></tr>`).join('')}</table></div>`;
 }
 
+const PAGE = { home: 'Home', economy: 'Economy', population: 'Population', crafting: 'Crafting Census', duels: 'Dueling Grounds', life: 'Everyday Life', open: 'Forever Open', news: 'News', patches: 'Patches', armory: 'Armory', duel: 'Armory duel', player: 'Character page', archive: 'Archive', about: 'About', 'draft-home': 'Draft: start', 'draft-pick': 'Draft: Gear Draft', 'draft-gauntlet': 'Draft: Arena', 'draft-raid': 'Draft: Raids', 'draft-hearth': 'Draft: Hearth' };
+function visits(m) {
+  const p = m.pages || { list: [], buckets: [] }, site = p.list.filter((x) => !x.page.startsWith('draft-')), draft = p.list.filter((x) => x.page.startsWith('draft-'));
+  const sum = (l, k) => l.reduce((a, x) => a + (x[k] || 0), 0), row = (x) => `<tr><td>${esc(PAGE[x.page] || x.page)}</td><td class="n">${num(x.n)}</td><td class="n">${num(x.v)}</td></tr>`;
+  return `<div class="tiles">${tile(num(sum(site, 'n')), 'site tab views')}${tile(num(sum(draft, 'n')), 'draft screen views')}${tile(num((site.find((x) => x.page === 'economy') || {}).n), 'Economy views')}</div>
+    ${chart(m, [p.buckets]).replace('Runs per', 'Views per')}
+    <h2>Site tabs</h2>${table(['Tab', '#Views', '#Visits'], site.map(row))}
+    <h2>Draft screens</h2>${table(['Screen', '#Views', '#Visits'], draft.map(row))}
+    <p class="at">Visits count a tab once per browser session. Your own browser is left out when it has the me flag set. Counting started Dec 4.</p>`;
+}
+
 function draw() {
   document.getElementById('tabs').innerHTML = TABS.map(([k, l]) => `<button type="button" data-tab="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('');
   document.getElementById('range').innerHTML = RANGES.map(([h, l]) => `<button type="button" data-h="${h}" class="${h === hours ? 'on' : ''}">${l}</button>`).join('');
@@ -180,7 +191,7 @@ function draw() {
   if (tab === 'kazzak') out.innerHTML = stats ? kazzak(stats, modes) : '<p>Loading…</p>';
   else if (tab === 'dragons' || tab === 'trials' || tab === 'daily') out.innerHTML = dream ? ({ dragons, trials, daily })[tab](dream) : '<p>Loading…</p>';
   else if (!modes) out.innerHTML = '<p>Loading…</p>';
-  else out.innerHTML = ({ all: overview, gear, arena, raid, duel })[tab](modes);
+  else out.innerHTML = ({ all: overview, gear, arena, raid, duel, visits })[tab](modes);
 }
 
 document.getElementById('tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; keep('statsTab', tab); draw(); };

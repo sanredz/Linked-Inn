@@ -1840,6 +1840,10 @@ body[data-view="economy"] { --art: url("assets/game/art/econ-undermine.jpg"); }
 .ap-dlb small { font-size: 12px; opacity: 0.75; }
 .ap-dlc p { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
 .ap-dlc p b { color: var(--ink-2); font-weight: normal; }
+.ap-dlc p a { color: var(--gold); }
+.ap-cmd { display: block; font: 11.5px/1.5 Consolas, monospace; color: var(--gold); background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(248, 211, 107, 0.25); border-radius: 8px; padding: 8px 10px; word-break: break-all; cursor: pointer; }
+.ap-cmd:hover { border-color: rgba(248, 211, 107, 0.6); }
+.ap-cmd.ok { border-color: #6fcf73; }
 @media (max-width: 1100px) { .ap-dl { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .ap-dls { grid-template-columns: 1fr; gap: 14px; } }
 .ap-mv h4 { margin: 0 0 6px; font: 17px "Morpheus", serif; font-weight: normal; }
@@ -4982,12 +4986,14 @@ window.LI_CH = (() => { try { const c = new URLSearchParams(location.search).get
       h += `<div class="ap-ticker s12"><div class="ap-tkl"><img src="${UI('inv_misc_coin_17')}" alt="">Market<em class="ap-tk24">24h</em><small>${RN2}</small></div><div class="ap-tkw"><div class="ap-tkr">${tk}${tk}</div></div></div>`;
     }
     if (window.LI_MARKET) h += panel('s12', 'The market', 'Indexes track a basket of items like a stock index, starting at 100. Click indexes to compare them, or search any item for its full history.', '<div id="mkRoot"></div>', { cls: 'ap-mkp' });
-    h += panel('s12', 'The market in game', 'Take these indexes and prices into WoW: Forever. The addon shows them in game and a small app keeps its prices fresh, so you can check the auction house without leaving the game.', `<div class="ap-dl"><ol class="ap-dls">
+    h += panel('s12', 'The market in game', 'Take these indexes and prices into WoW: Forever. The addon shows them in game, and either the companion app or a one-line script keeps its prices fresh, so you can check the auction house without leaving the game.', `<div class="ap-dl"><ol class="ap-dls">
         <li><img src="${UI('inv_misc_bag_10')}" alt=""><div><b>Get the addon</b><span>From CurseForge, so it keeps itself up to date.</span></div></li>
-        <li><img src="${UI('inv_misc_note_01')}" alt=""><div><b>Run the companion</b><span>One small file for Windows. It sits in your tray and fetches new prices every hour.</span></div></li>
+        <li><img src="${UI('inv_misc_note_01')}" alt=""><div><b>Keep prices fresh</b><span>Run the companion app, which sits in your tray, or paste the line below into PowerShell. Both fetch new prices for your auction house in the background.</span></div></li>
         <li><img src="${UI('inv_misc_coin_17')}" alt=""><div><b>Open the Market in game</b><span>Type <code>/reload</code>, then <code>/market</code> or click the coin by your minimap.</span></div></li>
-      </ol><div class="ap-dlc"><a class="ap-dlb alt" href="https://www.curseforge.com/wow/addons/lifeonazeroth-market" target="_blank" rel="noopener"><img src="${UI('inv_misc_bag_10')}" alt=""><span><b>Get the addon</b><small>On CurseForge</small></span></a><a class="ap-dlb" href="https://github.com/sanredz/LifeOnAzeroth-Addon/releases/latest/download/LifeOnAzerothCompanion.exe" rel="noopener"><img src="${UI('inv_misc_coin_17')}" alt=""><span><b>Download for Windows</b><small>Companion app · 350 KB</small></span></a>
-        <p>Windows may warn about an unrecognised app the first time. Click <b>More info</b>, then <b>Run anyway</b>.</p></div></div>`);
+      </ol><div class="ap-dlc"><a class="ap-dlb alt" href="https://www.curseforge.com/wow/addons/lifeonazeroth-market" target="_blank" rel="noopener"><img src="${UI('inv_misc_bag_10')}" alt=""><span><b>Get the addon</b><small>On CurseForge</small></span></a><a class="ap-dlb" href="https://github.com/sanredz/LifeOnAzeroth-Addon/releases/latest/download/LifeOnAzerothCompanion.exe" rel="noopener"><img src="${UI('inv_misc_coin_17')}" alt=""><span><b>Download for Windows</b><small>Companion app · 590 KB</small></span></a>
+        <p>Windows may warn about an unrecognised app the first time. Click <b>More info</b>, then <b>Run anyway</b>.</p>
+        <p>Or skip the app and paste this into <b>PowerShell</b>:</p><code class="ap-cmd" title="Click to copy" onclick="navigator.clipboard&&navigator.clipboard.writeText(this.textContent);this.classList.add('ok');setTimeout(()=>this.classList.remove('ok'),1200)">irm https://raw.githubusercontent.com/sanredz/LifeOnAzeroth-Addon/main/prices/LifeOnAzerothPrices.ps1 | iex</code>
+        <p>To stop it later, search the Start menu for <b>Remove Life on Azeroth prices</b>. <a href="https://github.com/sanredz/LifeOnAzeroth-Addon" target="_blank" rel="noopener">Read the script on GitHub</a>.</p></div></div>`);
 
     const hs = { Alliance: { n: 0, v: 0 }, Horde: { n: 0, v: 0 }, Blackwater: { n: 0, v: 0 } };
     Object.entries(R.sets).forEach(([rs, v]) => { if (sel.ers === 'all' || sel.ers === rs) Object.keys(hs).forEach((f) => { hs[f].n += v[f].n; hs[f].v += v[f].v; }); });

@@ -1589,6 +1589,10 @@ local function OnBook()
 end
 
 local WINDOW_SPELLS = { [2656] = true, [2842] = true }
+local WINDOW_PROFS = {
+	alchemy = true, blacksmithing = true, enchanting = true, engineering = true, inscription = true, jewelcrafting = true,
+	leatherworking = true, tailoring = true, cooking = true, ["first aid"] = true,
+}
 
 local function ProfessionSpell(spell)
 	if type(spell) ~= "number" then
@@ -1602,7 +1606,9 @@ local function ProfessionSpell(spell)
 			return true
 		end
 	end
-	return false
+	local name = C_Spell and C_Spell.GetSpellName and LI.Safe(LI.Try(C_Spell.GetSpellName, spell))
+	local key = type(name) == "string" and LI.ProfKey(name)
+	return key and (WINDOW_PROFS[key] or (LI.ownLinks and LI.ownLinks[key])) and true or false
 end
 
 LI.On("GLOBAL_MOUSE_DOWN", function()

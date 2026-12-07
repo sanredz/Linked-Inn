@@ -3797,6 +3797,37 @@ do
 	Advance(2)
 	check(ProfessionsFrame:IsShown() and ProfessionsFrame:GetAlpha() == 1, "but casting your profession opens it normally")
 	C_TradeSkillUI.CloseTradeSkill()
+do
+	Setup()
+	W.profs = { { name = "Alchemy", rank = 150, max = 225, offset = 10, line = 171 } }
+	W.spellbook = { [11] = 2259 }
+	W.playerGUID = "Player-1-ME"
+	W.spellNames = { [3101] = "Alchemy", [133] = "Fireball" }
+	W.linkData["trade:Player-1-ME:2259:171"] = { linkedName = "Brew Master", prof = ALCHEMY, recipes = ALCHEMY_RECIPES }
+	W.autoWorks = true
+	W.replyDelay = 9
+	Boot()
+	ProfessionsFrame_LoadUI()
+	for _ = 1, 400 do Advance(0.1) end
+	W.autoWorks, W.replyDelay = false, nil
+	W.trade = { linked = true, linkedName = "Brew Master", prof = ALCHEMY, recipes = ALCHEMY_RECIPES }
+	check(not W.UIHears(), "the window is muted after a background read")
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast-1", 133)
+	check(not W.UIHears(), "casting some other spell keeps it muted")
+	local printed = #W.chat
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast-2", 3101)
+	check(W.UIHears(), "casting a higher rank of your profession from an action bar unmutes it")
+	Fire("TRADE_SKILL_SHOW")
+	if W.UIHears() then ProfessionsFrame:Show() end
+	Advance(3)
+	check(ProfessionsFrame:IsShown() and ProfessionsFrame:GetAlpha() == 1, "and the profession opens on the first click")
+	local asked = false
+	for i = printed + 1, #W.chat do if tostring(W.chat[i]):find("open your profession again", 1, true) then asked = true end end
+	check(not asked, "without asking you to open it again")
+	C_TradeSkillUI.CloseTradeSkill()
+	W.profs, W.spellbook, W.playerGUID, W.spellNames = nil, nil, nil, nil
+end
+
 	W.profs, W.spellbook, W.playerGUID = nil, nil, nil
 end
 

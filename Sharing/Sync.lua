@@ -1224,6 +1224,104 @@ local function SlotOneTaken()
 	return type(id) == "number" and id > 0
 end
 
+local MOVE_RUNS_MAX = 6
+local MOVE_RUNS_WINDOW = 600
+local MOVE_STEPS_MAX = 40
+local MOVE_FAILS_MAX = 3
+local MOVE_CHECK = 0.5
+
+local movePending = false
+local moveRuns = 0
+local moveWindow = 0
+local moveSteps = 0
+local moveFails = 0
+local moveDone = false
+
+local function Occupied(i)
+	local id = LI.Safe(LI.Try(GetChannelName, i))
+	return type(id) == "number" and id > 0
+end
+
+local function NextOccupied(from)
+	for i = from + 1, MAX_WOW_CHAT_CHANNELS or 20 do
+		if Occupied(i) then
+			return i
+		end
+	end
+	return nil
+end
+
+local MoveStep
+
+local function MoveLater(seconds)
+	movePending = true
+	LI.After(seconds, MoveStep)
+end
+
+MoveStep = function()
+	movePending = false
+	local swap = C_ChatInfo and C_ChatInfo.SwapChatChannelsByChannelIndex
+	if moveDone or not joined or type(swap) ~= "function" or not GetChannelName then
+		return
+	end
+	if InCombatLockdown and InCombatLockdown() then
+		return
+	end
+	local mine = ChannelId()
+	local target = mine and NextOccupied(mine)
+	if not target then
+		moveFails = 0
+		return
+	end
+	if moveSteps >= MOVE_STEPS_MAX then
+		moveDone = true
+		LI.Log("Stopped moving the hidden channel: too many steps this session")
+		return
+	end
+	moveSteps = moveSteps + 1
+	LI.Try(swap, mine, target)
+	movePending = true
+	LI.After(MOVE_CHECK, function()
+		movePending = false
+		if ChannelId() == mine then
+			moveFails = moveFails + 1
+			if moveFails >= MOVE_FAILS_MAX then
+				moveDone = true
+				LI.Log("Stopped moving the hidden channel: the game did not reorder it")
+				return
+			end
+			MoveLater(2)
+		else
+			moveFails = 0
+			MoveStep()
+		end
+	end)
+end
+
+local function MoveToEnd()
+	if movePending or moveDone or not joined then
+		return
+	end
+	local mine = ChannelId()
+	if not mine or not NextOccupied(mine) then
+		return
+	end
+	if Now() - moveWindow > MOVE_RUNS_WINDOW then
+		moveWindow = Now()
+		moveRuns = 0
+		moveSteps = 0
+	end
+	if moveRuns >= MOVE_RUNS_MAX then
+		moveDone = true
+		LI.Log("Stopped moving the hidden channel: something keeps moving it back")
+		return
+	end
+	moveRuns = moveRuns + 1
+	MoveStep()
+end
+
+Sync.MoveToEnd = MoveToEnd
+
 local function Settle()
 	local windows = NUM_CHAT_WINDOWS or 10
 	if RemoveChatWindowChannel then
@@ -1233,6 +1331,9 @@ local function Settle()
 	end
 	joined = true
 	LI.test.sync.joined = true
+	MoveToEnd()
+	LI.After(10, MoveToEnd)
+	LI.After(60, MoveToEnd)
 	LI.Log(string.format("Joined the hidden channel %.0fs after login", Now() - (LI.readyAt or Now())))
 	LI.Fire("TestChanged")
 	if not nextHello then
@@ -1471,6 +1572,22 @@ LI.On("GROUP_ROSTER_UPDATE", function()
 				LI.Work.Resend()
 			end
 		end)
+	end
+end)
+
+LI.On("CHANNEL_UI_UPDATE", function()
+	if joined and not movePending then
+		movePending = true
+		LI.After(1, function()
+			movePending = false
+			MoveToEnd()
+		end)
+	end
+end)
+
+LI.On("PLAYER_REGEN_ENABLED", function()
+	if joined then
+		MoveToEnd()
 	end
 end)
 

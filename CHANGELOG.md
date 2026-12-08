@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6.5] - 2026-12-08
+
+- Your chat channel numbers stay as you know them: General stays /1, Trade
+  /2 and so on. Linked Inn's hidden channel now always sits after your other
+  channels instead of taking a number in between.
+
 ## [1.6.4] - 2026-12-08
 
 - Fixed: opening a profession from an action bar button could need a second

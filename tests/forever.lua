@@ -2778,6 +2778,94 @@ do
 	Boot()
 	Advance(35)
 	check(LI.Sync.IsJoined(), "someone who left every server channel still joins after half a minute")
+	local order = {}
+	local function apply()
+		W.channels = {}
+		for i = 1, 20 do
+			local n = order[i]
+			if n then
+				W.channels[n] = i
+				W.channels[i] = i
+			end
+		end
+	end
+	local function set(list)
+		order = list
+		apply()
+	end
+	local swaps = 0
+	local works = true
+	C_ChatInfo.SwapChatChannelsByChannelIndex = function(a, b)
+		swaps = swaps + 1
+		if works then
+			order[a], order[b] = order[b], order[a]
+			apply()
+		end
+	end
+	local function show()
+		local t = {}
+		for i = 1, 20 do t[#t + 1] = tostring(order[i]) end
+		return table.concat(t, ",")
+	end
+	set({ "LinkedInnSync", "General", "Trade" })
+	Fire("CHANNEL_UI_UPDATE")
+	Advance(5)
+	check(W.channels.General == 1 and W.channels.Trade == 2 and W.channels.LinkedInnSync == 3, "when General and Trade join after it, the hidden channel moves behind them so General stays /1", show())
+	set({ "General", "LinkedInnSync", nil, "Trade", "World" })
+	Fire("CHANNEL_UI_UPDATE")
+	Advance(5)
+	check(W.channels.General == 1 and W.channels.Trade == 2 and W.channels.World == 4 and W.channels.LinkedInnSync == 5, "it skips empty channel slots and keeps the other channels in their order", show())
+	local before = swaps
+	Fire("CHANNEL_UI_UPDATE")
+	Fire("CHANNEL_UI_UPDATE")
+	Advance(5)
+	check(swaps == before, "once it is last it leaves the channels alone")
+	W.combat = true
+	set({ "LinkedInnSync", "General" })
+	Fire("CHANNEL_UI_UPDATE")
+	Advance(5)
+	check(W.channels.LinkedInnSync == 1, "it never reorders channels during combat")
+	W.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	Advance(5)
+	check(W.channels.LinkedInnSync == 2 and W.channels.General == 1, "it moves to the end once combat ends", show())
+	for _ = 1, 12 do
+		set({ "LinkedInnSync", "General" })
+		Fire("CHANNEL_UI_UPDATE")
+		Advance(5)
+	end
+	before = swaps
+	set({ "LinkedInnSync", "General" })
+	Fire("CHANNEL_UI_UPDATE")
+	Advance(30)
+	check(swaps == before and LI.Sync.IsJoined(), "when something keeps moving it back it gives up instead of fighting forever")
+	C_ChatInfo.SwapChatChannelsByChannelIndex = nil
+end
+
+do
+	Setup()
+	W.playerGUID = "Player-1-ME"
+	W.channels = {}
+	Boot()
+	Advance(35)
+	local swaps = 0
+	C_ChatInfo.SwapChatChannelsByChannelIndex = function()
+		swaps = swaps + 1
+	end
+	W.channels = { LinkedInnSync = 1, General = 2, [1] = 1, [2] = 2 }
+	for _ = 1, 10 do
+		Fire("CHANNEL_UI_UPDATE")
+		Advance(10)
+	end
+	Advance(120)
+	check(swaps > 0 and swaps <= 3, "if the game ignores the reorder it tries a few times, then stops", tostring(swaps))
+	C_ChatInfo.SwapChatChannelsByChannelIndex = function()
+		error("blocked")
+	end
+	Fire("CHANNEL_UI_UPDATE")
+	Advance(10)
+	check(LI.Sync.IsJoined(), "and the hidden channel keeps working either way")
+	C_ChatInfo.SwapChatChannelsByChannelIndex = nil
 end
 
 do
@@ -3770,6 +3858,37 @@ do
 	check(ProfessionsFrame:IsShown() and ProfessionsFrame:GetAlpha() == 1, "opening your profession yourself right after still shows it")
 	C_TradeSkillUI.CloseTradeSkill()
 	W.profs, W.spellbook, W.playerGUID = nil, nil, nil
+end
+
+do
+	Setup()
+	W.profs = { { name = "Alchemy", rank = 150, max = 225, offset = 10, line = 171 } }
+	W.spellbook = { [11] = 2259 }
+	W.playerGUID = "Player-1-ME"
+	W.spellNames = { [3101] = "Alchemy", [133] = "Fireball" }
+	W.linkData["trade:Player-1-ME:2259:171"] = { linkedName = "Brew Master", prof = ALCHEMY, recipes = ALCHEMY_RECIPES }
+	W.autoWorks = true
+	W.replyDelay = 9
+	Boot()
+	ProfessionsFrame_LoadUI()
+	for _ = 1, 400 do Advance(0.1) end
+	W.autoWorks, W.replyDelay = false, nil
+	W.trade = { linked = true, linkedName = "Brew Master", prof = ALCHEMY, recipes = ALCHEMY_RECIPES }
+	check(not W.UIHears(), "the window is muted after a background read")
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast-1", 133)
+	check(not W.UIHears(), "casting some other spell keeps it muted")
+	local printed = #W.chat
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast-2", 3101)
+	check(W.UIHears(), "casting a higher rank of your profession from an action bar unmutes it")
+	Fire("TRADE_SKILL_SHOW")
+	if W.UIHears() then ProfessionsFrame:Show() end
+	Advance(3)
+	check(ProfessionsFrame:IsShown() and ProfessionsFrame:GetAlpha() == 1, "and the profession opens on the first click")
+	local asked = false
+	for i = printed + 1, #W.chat do if tostring(W.chat[i]):find("open your profession again", 1, true) then asked = true end end
+	check(not asked, "without asking you to open it again")
+	C_TradeSkillUI.CloseTradeSkill()
+	W.profs, W.spellbook, W.playerGUID, W.spellNames = nil, nil, nil, nil
 end
 
 do

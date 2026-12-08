@@ -21,7 +21,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="stylesheet" href="news.css">
 <link rel="stylesheet" href="market.css?v=20261109100000">
-<script src="market.js?v=20261118120000"></script>
+<script src="market.js?v=20261208110000"></script>
 <link rel="stylesheet" href="armory.css?v=20261109100000">
 <script src="armory.js?v=20261109100000"></script>
 <link rel="stylesheet" href="duel.css?v=20261109100000">
@@ -103,6 +103,13 @@ a { color: inherit; }
 .banner .say { position: relative; padding: 30px 40px; display: flex; flex-direction: column; justify-content: center; }
 .banner .kicker { font: 13px "Friz", serif; text-transform: uppercase; letter-spacing: 0.14em; color: var(--gold-2); letter-spacing: 0.04em; }
 .banner h1 { margin: 2px 0 0; font: 62px/1 "Morpheus", serif; color: #ffe6a8; text-shadow: 0 3px 0 #000, 0 0 30px var(--glow); }
+.ap-day { align-self: flex-start; margin-top: 14px; display: inline-flex; align-items: center; gap: 8px; padding: 4px 5px 4px 13px; border: 1px solid var(--soft); border-radius: 999px; background: rgba(0, 0, 0, 0.4); font: 13px "Friz", serif; color: var(--ink-2); cursor: default; }
+.ap-day[hidden], body:not([data-view="economy"]) .ap-day { display: none; }
+.ap-dtl { margin-right: 2px; }
+.ap-seg { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px 3px 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); }
+.ap-seg i { font: 10px "Friz", serif; font-style: normal; letter-spacing: 0.08em; color: var(--gold); padding: 2px 6px; border: 1px solid rgba(248, 211, 107, 0.35); border-radius: 999px; }
+.ap-seg b { font: 14px "Friz", serif; } .ap-seg b.up { color: #5fc77a; } .ap-seg b.dn { color: #e0645a; }
+.ap-seg .mk-spark { display: block; }
 .banner .count { position: relative; margin-left: auto; align-self: center; margin-right: 26px; padding: 14px 18px 12px; border-radius: 10px;
   background: rgba(8, 6, 4, 0.72); border: 1px solid var(--line); text-align: center; backdrop-filter: blur(3px); }
 .count .t { font: 15px "Friz", serif; color: var(--gold); margin-bottom: 8px; }
@@ -2137,7 +2144,7 @@ if (!me && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]dev/.t
 <div class="wrap">
   <div class="frame banner"><div class="in">
     <div class="art"></div>
-    <div class="say"><div class="kicker" id="kicker"></div><h1 id="title"></h1></div>
+    <div class="say"><div class="kicker" id="kicker"></div><h1 id="title"></h1><div class="ap-day" id="apDay" hidden></div></div>
     <div class="count"><div class="t" id="cdT">Launch countdown</div><div class="cells" id="cd"></div><div class="d" id="cdD">November 4 · 3:00 PM PST</div></div>
   </div></div>
 </div>

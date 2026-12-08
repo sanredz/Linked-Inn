@@ -409,7 +409,28 @@
     draw();
   }
 
+  function banner() {
+    const el = document.getElementById('apDay');
+    if (!el || !window.MKT) return;
+    const day = (rg) => {
+      const r = MKT.regions[rg], v = r && r.idx && r.idx.F100;
+      const ch = v ? change(r.t, v, 86400) : null;
+      if (ch == null) return null;
+      const [li] = lastVal(v);
+      return { rg, ch, sv: v.filter((x, i) => r.t[i] >= r.t[li] - 86400) };
+    };
+    const list = (st.all ? ['us', 'eu'] : [st.region]).map(day).filter(Boolean);
+    if (!list.length) { el.hidden = true; return; }
+    const one = list.length === 1;
+    el.innerHTML = `<span class="ap-dtl">Forever 100 today</span>` + list.map((d) => {
+      const up = d.ch >= 0;
+      return `<span class="ap-seg"><i>${d.rg.toUpperCase()}</i>${one ? spark(d.sv, 52, 16) : ''}<b class="${up ? 'up' : 'dn'}">${up ? '+' : '−'}${Math.abs(d.ch).toFixed(1)}%</b></span>`;
+    }).join('');
+    el.dataset.tip = `The Forever 100|The 100 items with the most gold for sale, and how their prices moved over the last 24 hours. The market as a whole.`;
+    el.hidden = false;
+  }
   function paint() {
+    banner();
     root.innerHTML = `<div class="mk-term">
       <div class="mk-top"><div class="mk-search"><input type="search" placeholder="Search any item: Copper Ore, Linen Bag, Thunderfury…" value="${esc(st.q)}" aria-label="Search items"><div class="mk-res"></div></div>
         ${MKT.live && FAC_UI ? `<div class="mk-fac" role="group" aria-label="Auction house">${FACS.map(([f, n, ic]) => `<button class="${f === st.fac ? 'on' : ''}" data-fac="${f}"><img src="${facIcon(f, ic)}" alt="">${n}</button>`).join('')}</div>` : ''}

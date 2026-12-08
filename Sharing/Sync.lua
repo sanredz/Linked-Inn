@@ -71,6 +71,38 @@ local function Now()
 	return GetTime()
 end
 
+local HIDE_FOR = 5
+local recentWhispers = {}
+
+local function NameKeys(name)
+	local keys = {}
+	if type(name) == "string" and name ~= "" then
+		keys[name:lower()] = true
+		local full = LI.FullName(name)
+		if full then
+			keys[full:lower()] = true
+			keys[LI.ShortName(full):lower()] = true
+		end
+	end
+	return keys
+end
+
+local function RememberWhisper(target)
+	local now = Now()
+	for key in pairs(NameKeys(target)) do
+		recentWhispers[key] = now
+	end
+end
+
+local function ForgetOldWhispers()
+	local now = Now()
+	for key, at in pairs(recentWhispers) do
+		if now - at > HIDE_FOR then
+			recentWhispers[key] = nil
+		end
+	end
+end
+
 local function B36(n)
 	n = math.floor(tonumber(n) or 0)
 	if n <= 0 then
@@ -357,6 +389,7 @@ local function Deliver(q)
 		Count("tx", chatType)
 		if chatType == "WHISPER" and type(target) == "string" then
 			whispered[target:lower()] = { target = target, at = Now(), kind = q.kind }
+			RememberWhisper(target)
 		end
 		return true
 	end
@@ -1049,8 +1082,10 @@ local function NotFoundName(msg)
 	if type(fmt) ~= "string" or type(msg) ~= "string" then
 		return nil
 	end
-	local pattern = "^" .. fmt:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%%%s", "(.+)") .. "$"
-	return msg:match(pattern)
+	local escaped = fmt:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1")
+	local pattern = escaped:gsub("%%s", "(.+)")
+	local name = msg:match(pattern)
+	return name and LI.Trim(name)
 end
 
 local function OurWhisper(msg)
@@ -1062,8 +1097,28 @@ local function OurWhisper(msg)
 	return nil
 end
 
+local function Plain(msg)
+	msg = msg:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+	msg = msg:gsub("|H.-|h(.-)|h", "%1")
+	return msg
+end
+
 function Sync.HideNotFound(_, _, msg)
-	return OurWhisper(LI.Safe(msg)) ~= nil
+	msg = LI.Safe(msg)
+	if type(msg) ~= "string" then
+		return false
+	end
+	local name = NotFoundName(Plain(msg))
+	if not name then
+		return false
+	end
+	ForgetOldWhispers()
+	for key in pairs(NameKeys(name)) do
+		if recentWhispers[key] then
+			return true
+		end
+	end
+	return false
 end
 
 local function OnNotFound(msg)
@@ -1619,9 +1674,13 @@ LI.Listen("Ready", function()
 	if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
 		LI.Try(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX)
 	end
-	local addFilter = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or ChatFrame_AddMessageEventFilter
-	if addFilter then
-		LI.Try(addFilter, "CHAT_MSG_SYSTEM", Sync.HideNotFound)
+	local newFilter = ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter
+	local oldFilter = ChatFrame_AddMessageEventFilter
+	if type(newFilter) == "function" then
+		LI.Try(newFilter, "CHAT_MSG_SYSTEM", Sync.HideNotFound)
+	end
+	if type(oldFilter) == "function" and oldFilter ~= newFilter then
+		LI.Try(oldFilter, "CHAT_MSG_SYSTEM", Sync.HideNotFound)
 	end
 	if type(LI.db.probed) == "table" then
 		for key, at in pairs(LI.db.probed) do

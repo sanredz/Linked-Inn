@@ -1688,6 +1688,23 @@ do
 	check(Sync.HideNotFound(nil, "CHAT_MSG_SYSTEM", gone), "it stays hidden in every chat window, whichever sees it first")
 	check(Sync.Links().OtherRealm == "Third Guy-TestRealm", "a link that can't be whispered is dropped for another one", Sync.Links().OtherRealm)
 	check(not Sync.HideNotFound(nil, "CHAT_MSG_SYSTEM", "No player named 'Someone Else' is currently playing."), "other 'no player named' lines are left alone")
+	local registered = false
+	for _, fn in ipairs(W.chatFilters.CHAT_MSG_SYSTEM or {}) do
+		if fn == Sync.HideNotFound then registered = true end
+	end
+	check(registered, "the hiding filter is registered for system chat lines")
+	W.sent = {}
+	Sync.Ping("Habo Bank")
+	Advance(1)
+	check(Find("P1", "WHISPER", "Habo Bank"), "a quiet whisper went out to Habo Bank")
+	local habo = "No player named 'Habo Bank' is currently playing."
+	check(Sync.HideNotFound(nil, "CHAT_MSG_SYSTEM", "|cffffff00" .. habo .. "|r"), "the line is hidden even when another chat addon has coloured it")
+	check(Sync.HideNotFound(nil, "CHAT_MSG_SYSTEM", "[12:34:56] " .. habo), "or put a timestamp in front")
+	check(Sync.HideNotFound(nil, "CHAT_MSG_SYSTEM", "No player named 'Habo Bank-TestRealm' is currently playing."), "or shows the realm")
+	Advance(6)
+	check(not Sync.HideNotFound(nil, "CHAT_MSG_SYSTEM", habo), "after a few seconds the name is forgotten, so a whisper you send yourself later still shows the line")
+	check(not Sync.HideNotFound(nil, "CHAT_MSG_SYSTEM", "No player named 'Never Whispered' is currently playing."), "names Linked Inn never whispered are always shown")
+	check(not Sync.HideNotFound(nil, "CHAT_MSG_SYSTEM", { __secret = true }), "secret lines are left alone")
 	W.playerGUID = nil
 end
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.6.7] - 2026-12-08
+
+- Fixed: since a recent Forever update the game no longer tells addons your
+  realm name, so Linked Inn started a new, nearly empty list. Your old list is
+  back, together with everyone found since then.
+- Fixed: "No player named ... is currently playing" no longer shows up in chat
+  because of Linked Inn.
+- Crafter lists are only shared with players on your own ruleset.
+
 ## [1.6.6] - 2026-12-08
 
 - Rogue Poisons no longer shows up as a profession with a question mark icon,

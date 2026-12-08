@@ -1660,7 +1660,7 @@ do
 	Advance(6)
 	check(LI.crafters["Third Guy-TestRealm"], "a relayed hello lists that user")
 	check(Find("B1|Third Guy-OtherRealm|H1|abe", "CHANNEL"), "and is passed on to everyone on your realm")
-	check(Find("Q1|abe", "WHISPER", "Third Guy"), "their list is asked from them directly")
+	check(not Find("Q1|abe", "WHISPER", "Third Guy"), "someone relayed from the other half is not whispered: that never arrives and only prints 'No player named'")
 	Addon("B1|Third Guy-OtherRealm|H1|abe|PRIEST|alchemy~5~a~-|OtherRealm|2", "Far Away-OtherRealm", "WHISPER")
 	Advance(4)
 	check(CountOf("B1|Third Guy", "CHANNEL") == 1, "a relay that comes twice is passed on once", CountOf("B1|Third Guy", "CHANNEL"))
@@ -4201,6 +4201,125 @@ do
 	check(LI.crafters["Fav Rogue-TestRealm"] and next(LI.crafters["Fav Rogue-TestRealm"].profs) == nil, "a favorite is kept even with nothing left")
 	local anna = LI.crafters["Anna Smith-TestRealm"]
 	check(anna and anna.profs.tailoring and not anna.profs.poisons, "someone with a real profession keeps it and only loses Poisons")
+end
+
+do
+	Setup()
+	W.playerGUID = "Player-6951-ME"
+	W.realm, W.realmName = "", ""
+	local saved = ([[{ realms = {
+		CAMWOWRealm9RPPvP = { crafters = {
+			["Old Smith-CAMWOWRealm9RPPvP"] = { seen = OLD, guid = "Player-6951-A1", profs = { blacksmithing = { name = "Blacksmithing", rank = 300 } } },
+			["Old Tailor-CAMWOWRealm9RPPvP"] = { seen = OLD, guid = "Player-6951-A2", profs = { tailoring = { name = "Tailoring", rank = 280 } } },
+			["Old Cook-CAMWOWRealm9RPPvP"] = { seen = OLD, guid = "Player-6951-A3", profs = { cooking = { name = "Cooking", rank = 200 } } },
+			["Old Alch-CAMWOWRealm9RPPvP"] = { seen = OLD, guid = "Player-6951-A4", profs = { alchemy = { name = "Alchemy", rank = 250 } } },
+			["Old Ench-CAMWOWRealm9RPPvP"] = { seen = OLD, guid = "Player-6951-A5", profs = { enchanting = { name = "Enchanting", rank = 225 } } },
+			["Both Sides-CAMWOWRealm9RPPvP"] = { seen = OLD, guid = "Player-6951-A6", profs = { tailoring = { name = "Tailoring", rank = 150 }, cooking = { name = "Cooking", rank = 75 } } },
+			["Other Half-CAMWOWRealm9RPPvP"] = { seen = OLD, guid = "Player-6943-B1", profs = { mining = { name = "Mining", rank = 100 } } },
+		}, favorites = { ["Old Smith-CAMWOWRealm9RPPvP"] = true } },
+		PvERuleset = { crafters = {
+			["Pve One-PvERuleset"] = { seen = OLD, guid = "Player-7001-C1", profs = { alchemy = { name = "Alchemy", rank = 1 } } },
+			["Pve Two-PvERuleset"] = { seen = OLD, guid = "Player-7001-C2", profs = { alchemy = { name = "Alchemy", rank = 1 } } },
+			["Pve Three-PvERuleset"] = { seen = OLD, guid = "Player-7001-C3", profs = { alchemy = { name = "Alchemy", rank = 1 } } },
+			["Pve Four-PvERuleset"] = { seen = OLD, guid = "Player-7001-C4", profs = { alchemy = { name = "Alchemy", rank = 1 } } },
+			["Pve Five-PvERuleset"] = { seen = OLD, guid = "Player-7001-C5", profs = { alchemy = { name = "Alchemy", rank = 1 } } },
+		} },
+		[""] = { crafters = {
+			["New Guy-"] = { seen = NEW, li = true, profs = { leatherworking = { name = "Leatherworking", rank = 120 } } },
+			["Both Sides-"] = { seen = NEW, profs = { tailoring = { name = "Tailoring", rank = 300 } } },
+		}, favorites = { ["New Guy-"] = true }, tried = { ["New Guy-"] = NEW } },
+	}, triedRound = 4 }]]):gsub("OLD", tostring(time() - 86400)):gsub("NEW", tostring(time()))
+	Boot(saved)
+	Advance(3)
+	check(LI.realm == "CAMWOWRealm9RPPvP", "when the game shows no realm name, your list is found again by your server number", LI.realm)
+	check(LI.playerKey:find("%-CAMWOWRealm9RPPvP$"), "and your own name is filed under it", LI.playerKey)
+	check(LI.crafters["Old Smith-CAMWOWRealm9RPPvP"] and LI.favorites["Old Smith-CAMWOWRealm9RPPvP"], "the old list and favorites are back")
+	check(LI.crafters["New Guy-CAMWOWRealm9RPPvP"] and LI.favorites["New Guy-CAMWOWRealm9RPPvP"] and LI.tried["New Guy-CAMWOWRealm9RPPvP"], "crafters found while the name was blank join it, favorites included")
+	local both = LI.crafters["Both Sides-CAMWOWRealm9RPPvP"]
+	check(both and both.profs.tailoring.rank == 300 and both.profs.cooking and both.guid == "Player-6951-A6", "someone on both lists keeps the newest skill and nothing is lost")
+	check(LinkedInnDB.realms[""] == nil and not LI.crafters["New Guy-"], "the blank list is folded in, not left behind")
+	check(LinkedInnDB.realms.PvERuleset and LinkedInnDB.realms.PvERuleset.crafters["Pve One-PvERuleset"] and not LI.crafters["Pve One-PvERuleset"], "another ruleset's list stays separate")
+	check(LI.ShortName("Old Cook-CAMWOWRealm9RPPvP") == "Old Cook", "whispers still go to the plain name", LI.ShortName("Old Cook-CAMWOWRealm9RPPvP"))
+	check(LI.FullName("Chat Sender") == "Chat Sender-CAMWOWRealm9RPPvP", "names from chat land on the same list")
+	saved = Logout()
+
+	Boot(saved)
+	Advance(3)
+	check(LI.realm == "CAMWOWRealm9RPPvP" and LI.crafters["New Guy-CAMWOWRealm9RPPvP"], "it stays the same on the next login")
+	saved = Logout()
+
+	W.playerGUID = "Player-7001-PVE"
+	Boot(saved)
+	Advance(3)
+	check(LI.realm == "PvERuleset" and LI.crafters["Pve One-PvERuleset"] and not LI.crafters["Old Smith-CAMWOWRealm9RPPvP"], "a character on another ruleset gets that ruleset's list")
+	saved = Logout()
+
+	W.playerGUID = "Player-8123-NEW"
+	Boot(saved)
+	Advance(3)
+	check(LI.realm == "S8123", "a realm never seen with a name gets its own list", LI.realm)
+	saved = Logout()
+
+	W.playerGUID = "Player-9000-ME"
+	W.realm, W.realmName = "NamedRealm", "Named Realm"
+	Boot(saved)
+	Advance(3)
+	check(LI.realm == "NamedRealm", "a realm name from the game is used as before")
+	saved = Logout()
+	W.realm, W.realmName = "", ""
+	Boot(saved)
+	Advance(3)
+	check(LI.realm == "NamedRealm", "and remembered if the game stops showing it", LI.realm)
+	W.realm, W.realmName = nil, nil
+end
+
+do
+	Setup()
+	W.playerGUID = "Player-6951-ME"
+	W.realm, W.realmName = "", ""
+	W.faction = "Alliance"
+	W.bnet = {
+		{ id = 201, name = "Half Friend", realm = "", faction = "Alliance", project = 18, guid = "Player-6943-HF" },
+		{ id = 202, name = "Same Friend", realm = "", faction = "Alliance", project = 18, guid = "Player-6951-SF" },
+		{ id = 203, name = "Pve Friend", realm = "", faction = "Alliance", project = 18, guid = "Player-7001-PF" },
+		{ id = 204, name = "Blank Friend", realm = "", faction = "Alliance", project = 18 },
+	}
+	Boot()
+	Advance(3)
+	local function Names()
+		local out = {}
+		for _, f in ipairs(LI.Bridge.Friends()) do out[#out + 1] = LI.ShortName(f.key) .. (f.sameHalf and "=" or "~") end
+		table.sort(out)
+		return table.concat(out, ",")
+	end
+	check(Names() == "Same Friend=", "with no realm names, only Battle.net friends on your own server are trusted at first", Names())
+	W.units = { nameplate1 = { name = "Passer", surname = "By", guid = "Player-6943-PB" } }
+	Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+	Advance(70)
+	check(Names() == "Half Friend~,Same Friend=", "once someone from another hidden server is seen nearby, friends there are trusted too, and known to be on the other half", Names())
+	check(not Names():find("Pve Friend", 1, true) and not Names():find("Blank Friend", 1, true), "friends on another ruleset, or with nothing to check, never are")
+	W.units = nil
+
+	local function Find(prefix, chatType, target)
+		for _, m in ipairs(W.sent) do
+			if m.msg:sub(1, #prefix) == prefix and m.chatType == chatType and (not target or m.target == target) then
+				return m
+			end
+		end
+	end
+	local Sync = LI.Sync
+	W.sent = {}
+	Addon("H1|abc|ROGUE|tailoring~5~a~-||6943", "Other Server", "CHANNEL")
+	Advance(6)
+	check(not Find("Q1|", "WHISPER", "Other Server"), "a Linked Inn user on another hidden server is never sent an invisible whisper")
+	Addon("H1|abd|ROGUE|tailoring~5~a~-||6951", "Same Server", "CHANNEL")
+	Advance(6)
+	check(Find("Q1|", "WHISPER", "Same Server"), "one on your own server is asked as usual")
+	LI.SetRecipes(LI.playerKey, { name = "Tailoring", rank = 100, max = 150 }, { { id = 3914, name = "Brown Linen Pants", item = 4343 } }, "own")
+	LI.Fire("OwnRecipesChanged")
+	Advance(10)
+	check((Sync.Hello() or ""):find("||6951", 1, true), "your hello still sends the game's own (blank) realm name, so older versions see what they always did", Sync.Hello())
+	W.realm, W.realmName, W.bnet = nil, nil, nil
 end
 
 print(string.format("\n%d passed, %d failed, %d errors", pass, fail, #W.errors))

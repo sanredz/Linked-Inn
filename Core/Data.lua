@@ -612,10 +612,95 @@ local function SplitFactions(realm)
 	return moved, back
 end
 
+local function Rekey(key, label)
+	if type(key) ~= "string" then
+		return key
+	end
+	if key:sub(-1) == "-" then
+		return key .. label
+	end
+	local base, rest = key:match("^(.-%-)(|.*)$")
+	if base then
+		return base .. label .. rest
+	end
+	return key
+end
+
+local function MergeCrafter(into, from)
+	if type(into) ~= "table" then
+		return from
+	end
+	if type(from) ~= "table" then
+		return into
+	end
+	local newer, older = into, from
+	if (tonumber(from.seen) or 0) > (tonumber(into.seen) or 0) then
+		newer, older = from, into
+	end
+	newer.profs = type(newer.profs) == "table" and newer.profs or {}
+	for profKey, p in pairs(type(older.profs) == "table" and older.profs or {}) do
+		if newer.profs[profKey] == nil then
+			newer.profs[profKey] = p
+		end
+	end
+	for k, v in pairs(older) do
+		if newer[k] == nil then
+			newer[k] = v
+		end
+	end
+	return newer
+end
+
+local function MergeInto(into, from, label, crafters)
+	if type(from) ~= "table" then
+		return 0
+	end
+	local moved = 0
+	for key, v in pairs(from) do
+		local target = Rekey(key, label)
+		if crafters then
+			into[target] = MergeCrafter(into[target], v)
+		elseif into[target] == nil then
+			into[target] = v
+		end
+		moved = moved + 1
+	end
+	return moved
+end
+
+local function AdoptBlankRealm(realms, label)
+	local blank = realms[""]
+	if label == "" or type(blank) ~= "table" then
+		return 0
+	end
+	local realm = realms[label]
+	local moved = MergeInto(realm.crafters, blank.crafters, label, true)
+	for _, field in ipairs({ "favorites", "waiting", "tried", "low" }) do
+		MergeInto(realm[field], blank[field], label)
+	end
+	if type(blank.other) == "table" then
+		realm.other = type(realm.other) == "table" and realm.other or {}
+		for fac, side in pairs(blank.other) do
+			if type(side) == "table" then
+				local mine = type(realm.other[fac]) == "table" and realm.other[fac] or {}
+				realm.other[fac] = mine
+				mine.crafters = type(mine.crafters) == "table" and mine.crafters or {}
+				mine.favorites = type(mine.favorites) == "table" and mine.favorites or {}
+				MergeInto(mine.crafters, side.crafters, label, true)
+				MergeInto(mine.favorites, side.favorites, label)
+			end
+		end
+	end
+	realms[""] = nil
+	return moved
+end
+
 LI.On("PLAYER_LOGIN", function()
 	if not LI.db then
 		return
 	end
+	LI.RememberRealm()
+	LI.ResetRealmLabel()
 	LI.realm = LI.StorageRealm()
 	LI.playerKey = LI.PlayerKey()
 	local realms = LI.db.realms
@@ -626,6 +711,12 @@ LI.On("PLAYER_LOGIN", function()
 	realm.waiting = type(realm.waiting) == "table" and realm.waiting or {}
 	realm.tried = type(realm.tried) == "table" and realm.tried or {}
 	realm.low = type(realm.low) == "table" and realm.low or {}
+	local adopted = AdoptBlankRealm(realms, LI.realm)
+	if adopted > 0 then
+		LI.After(1, function()
+			LI.Log(string.format("Brought back the list saved while the game showed no realm name (%d crafters)", adopted))
+		end)
+	end
 	local own = LI.RealmName()
 	local single = own ~= LI.realm and realms[own]
 	if type(single) == "table" then

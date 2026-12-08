@@ -143,12 +143,36 @@ function LI.Try(fn, ...)
 	return OnlyIfOk(pcall(fn, ...))
 end
 
-function LI.RealmName()
+function LI.GameRealm()
 	local realm = GetNormalizedRealmName and LI.Safe(GetNormalizedRealmName())
-	if not realm or realm == "" then
-		realm = (LI.Safe(GetRealmName()) or ""):gsub("[%s%-]", "")
+	if type(realm) ~= "string" or realm == "" then
+		realm = GetRealmName and LI.Safe(GetRealmName())
+		realm = type(realm) == "string" and realm:gsub("[%s%-]", "") or ""
 	end
 	return realm
+end
+
+local realmLabel
+local LabelFor
+
+function LI.RealmName()
+	local raw = LI.GameRealm()
+	if raw ~= "" then
+		return raw
+	end
+	if realmLabel then
+		return realmLabel
+	end
+	local label = LabelFor and LabelFor()
+	if label then
+		realmLabel = label
+		return label
+	end
+	return ""
+end
+
+function LI.ResetRealmLabel()
+	realmLabel = nil
 end
 
 local surnames
@@ -257,6 +281,8 @@ end
 local myServer
 local SERVER_MISSES = 8
 local SERVER_RETRY = 86400
+local WORLD_FORGET = 60 * 86400
+local GUESS_MIN = 5
 
 local function MyServer()
 	if not myServer then
@@ -264,6 +290,115 @@ local function MyServer()
 		myServer = type(mine) == "string" and mine:match("^Player%-(%d+)%-") or nil
 	end
 	return myServer
+end
+LI.MyServer = MyServer
+
+local function ServerOf(guid)
+	return type(guid) == "string" and guid:match("^Player%-(%d+)%-") or nil
+end
+LI.ServerOf = ServerOf
+
+local function RealmNames()
+	local db = LI.db
+	if not db then
+		return nil
+	end
+	db.realmNames = type(db.realmNames) == "table" and db.realmNames or {}
+	return db.realmNames
+end
+
+local function GuessRealm(sid, names)
+	local realms = LI.db and LI.db.realms
+	if type(realms) ~= "table" then
+		return nil
+	end
+	local claimed = {}
+	for other, name in pairs(names) do
+		if other ~= sid then
+			claimed[name] = true
+		end
+	end
+	local best, bestCount = nil, 0
+	for name, realm in pairs(realms) do
+		if type(name) == "string" and name ~= "" and not name:match("^S%d+$") and not claimed[name] and type(realm) == "table" and type(realm.crafters) == "table" then
+			local mine, total = 0, 0
+			for _, c in pairs(realm.crafters) do
+				local s = type(c) == "table" and ServerOf(c.guid)
+				if s then
+					total = total + 1
+					if s == sid then
+						mine = mine + 1
+					end
+				end
+			end
+			if mine >= GUESS_MIN and mine * 2 > total and mine > bestCount then
+				best, bestCount = name, mine
+			end
+		end
+	end
+	return best
+end
+
+LabelFor = function()
+	local sid = MyServer()
+	local names = RealmNames()
+	if not sid or not names then
+		return nil
+	end
+	local known = names[sid]
+	if type(known) == "string" and known ~= "" then
+		return known
+	end
+	local label = GuessRealm(sid, names) or ("S" .. sid)
+	names[sid] = label
+	return label
+end
+
+function LI.RememberRealm()
+	local raw = LI.GameRealm()
+	local sid = MyServer()
+	local names = RealmNames()
+	if raw ~= "" and sid and names then
+		names[sid] = raw
+	end
+end
+
+local function World()
+	local db = LI.db
+	local mine = MyServer()
+	if not db or not mine then
+		return nil
+	end
+	db.world = type(db.world) == "table" and db.world or {}
+	db.world[mine] = type(db.world[mine]) == "table" and db.world[mine] or {}
+	return db.world[mine]
+end
+
+function LI.NoteWorldServer(guid)
+	local sid = ServerOf(guid)
+	if not sid or sid == MyServer() then
+		return
+	end
+	local world = World()
+	if world then
+		world[sid] = time()
+	end
+end
+
+function LI.SameWorld(sid)
+	if type(sid) ~= "string" then
+		return false
+	end
+	local mine = MyServer()
+	if not mine then
+		return false
+	end
+	if sid == mine then
+		return true
+	end
+	local world = World()
+	local at = world and world[sid]
+	return type(at) == "number" and time() - at < WORLD_FORGET
 end
 
 local function ServerRecord(server)

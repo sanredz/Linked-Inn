@@ -90,7 +90,8 @@ local function FromGame(game)
 	if not key or key == LI.playerKey then
 		return nil
 	end
-	return { id = id, key = key, faction = FactionCode(LI.Safe(game.factionName)), realm = LI.Safe(game.realmName) }
+	local guid = LI.Safe(game.playerGuid)
+	return { id = id, key = key, faction = FactionCode(LI.Safe(game.factionName)), realm = LI.Safe(game.realmName), sid = type(guid) == "string" and LI.ServerOf(guid) or nil }
 end
 Bridge.FromGame = FromGame
 
@@ -99,12 +100,12 @@ local function Usable(f)
 	if f.faction and mine and f.faction ~= mine then
 		return false
 	end
-	local base = RealmBase(f.realm)
-	local myBase = RealmBase(LI.RealmName())
-	if base and myBase and base ~= myBase then
-		return false
+	if f.sid then
+		return LI.SameWorld(f.sid)
 	end
-	return true
+	local base = RealmBase(f.realm)
+	local myBase = RealmBase(LI.GameRealm())
+	return base ~= nil and myBase ~= nil and base == myBase
 end
 
 function Bridge.Friends()
@@ -119,8 +120,12 @@ function Bridge.Friends()
 		for j = 1, (type(accounts) == "number" and accounts or 0) do
 			local f = FromGame(LI.Try(api.GetFriendGameAccountInfo, i, j))
 			if f and Usable(f) then
-				local myRealm = RealmKey(LI.RealmName())
-				f.sameHalf = f.realm ~= nil and myRealm ~= nil and RealmKey(f.realm) == myRealm
+				local myRealm = RealmKey(LI.GameRealm())
+				if f.sid then
+					f.sameHalf = f.sid == LI.MyServer()
+				else
+					f.sameHalf = f.realm ~= nil and myRealm ~= nil and RealmKey(f.realm) == myRealm
+				end
 				list[#list + 1] = f
 			end
 			if #list >= MAX_FRIENDS then

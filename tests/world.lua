@@ -259,7 +259,7 @@ local function InstallStubs()
 	_G.UnitExists = function(u) return u == "player" or (W.units and W.units[u] ~= nil) or false end
 	_G.UnitClass = function() return "Mage", "MAGE" end
 	_G.C_AddOns = { GetAddOnMetadata = function(addon, field) if addon == ADDON_NAME and field == "Version" then return TOC_VERSION end end }
-	_G.GetRealmName = function() return "Test Realm" end
+	_G.GetRealmName = function() return W.realmName or "Test Realm" end
 	_G.GetNormalizedRealmName = function() return W.realm or "TestRealm" end
 	_G.GetAutoCompleteRealms = function() return W.connected or {} end
 	_G.MenuUtil = { CreateContextMenu = function(owner, gen)
@@ -414,7 +414,7 @@ local function InstallStubs()
 	_G.UnitFactionGroup = function() return W.faction end
 	W.bnetSent = {}
 	local function Game(f)
-		return f and { gameAccountID = f.id, isOnline = f.online ~= false, clientProgram = f.program or "WoW", wowProjectID = f.project, characterName = f.name, realmName = f.realm, factionName = f.faction, isInCurrentRegion = true } or nil
+		return f and { gameAccountID = f.id, isOnline = f.online ~= false, clientProgram = f.program or "WoW", wowProjectID = f.project, characterName = f.name, realmName = f.realm, factionName = f.faction, playerGuid = f.guid, isInCurrentRegion = true } or nil
 	end
 	_G.BNGetNumFriends = function() return #(W.bnet or {}) end
 	_G.C_BattleNet = {

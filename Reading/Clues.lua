@@ -359,6 +359,7 @@ function LI.Discover(key, guid, prio, classFile, where)
 	if not IsPlayerGuid(guid) then
 		return false, "no id"
 	end
+	LI.NoteWorldServer(guid)
 	LI.NoteGuid(key, guid)
 	if not LI.Allowed(key) then
 		return false, "outside"

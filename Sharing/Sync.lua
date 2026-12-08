@@ -252,7 +252,7 @@ local function MySid()
 end
 
 local function MyRealm()
-	return LI.RealmName()
+	return LI.GameRealm()
 end
 
 local function Live(p)
@@ -765,9 +765,27 @@ local function KnownProf(c, key)
 	return c and c.profs[key]
 end
 
+local function OtherHalf(key)
+	local mine = MySid()
+	if not mine then
+		return false
+	end
+	local p = peers[key]
+	if p and p.sid then
+		return p.sid ~= mine
+	end
+	local c = LI.crafters and LI.crafters[key]
+	local sid = c and SidOf(c.guid)
+	return sid ~= nil and sid ~= mine
+end
+Sync.OtherHalf = OtherHalf
+
 local function Ask(key, ver, chatType)
 	local short = LI.WhisperTarget(key)
 	if not short then
+		return
+	end
+	if not SHARED[chatType] and (chatType == "RELAY" or OtherHalf(key)) then
 		return
 	end
 	local outstanding = 0

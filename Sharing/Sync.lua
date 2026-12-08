@@ -1513,7 +1513,7 @@ local function ReadOwnBasics()
 				any = true
 				have[key] = true
 			end
-			if key and not LI.GATHERING[key] and (not LI.RETAIL or LI.PROFESSION_NAMES[key]) then
+			if key and not LI.GATHERING[key] and LI.IsProfession(key) then
 				local spellID
 				if type(spellOffset) == "number" and C_SpellBook and C_SpellBook.GetSpellBookItemInfo then
 					local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 0
@@ -1536,7 +1536,7 @@ local function ReadOwnBasics()
 	end
 	if any then
 		for key in pairs(c.profs) do
-			if not have[key] and not LI.GATHERING[key] then
+			if (not have[key] and not LI.GATHERING[key]) or not LI.IsProfession(key) then
 				c.profs[key] = nil
 			end
 		end

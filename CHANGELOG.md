@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6.6] - 2026-12-08
+
+- Rogue Poisons no longer shows up as a profession with a question mark icon,
+  in any language. Only real crafting and gathering professions are listed,
+  and Poisons entries already saved are cleared.
+
 ## [1.6.5] - 2026-12-08
 
 - Your chat channel numbers stay as you know them: General stays /1, Trade

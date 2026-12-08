@@ -193,7 +193,7 @@ function LI.HandleChat(event, msg, sender, channelBase, senderGUID)
 				LI.NoteProfLink(profKey, parsed.numbers)
 			elseif key and LI.IsLow(key, profKey) then
 				LI.NoteProfLink(profKey, parsed.numbers)
-			elseif key then
+			elseif key and LI.IsProfession(profKey) then
 				local spellID = parsed.numbers[1]
 				LI.NoteProfLink(profKey, parsed.numbers)
 				local info = {
@@ -213,7 +213,7 @@ function LI.HandleChat(event, msg, sender, channelBase, senderGUID)
 				if LI.Reader and key ~= LI.playerKey then
 					LI.Reader.Want(key, LI.PROFESSION_NAMES[profKey or ""] or name, info.link)
 				end
-			else
+			elseif not key then
 				LI.Log("Could not tell whose " .. tostring(text) .. " link that was")
 			end
 		end

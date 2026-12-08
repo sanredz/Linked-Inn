@@ -4160,5 +4160,31 @@ do
 	check(LI.crafters["Fay After-TestRealm"].profs.tailoring.recipes and #got == mark, "and reads after that are silent again", table.concat(got, ",", mark + 1))
 end
 
+do
+	Setup()
+	W.playerGUID = "Player-1-ME"
+	Boot()
+	Advance(2)
+	LI.settings.autoRead = false
+	Say("CHAT_MSG_CHANNEL", TradeLink("Player-1-POI", 2842, 40, "Poisons"), "Rogue Guy-TestRealm", "Player-1-POI", "Trade - City")
+	Say("CHAT_MSG_CHANNEL", TradeLink("Player-1-GIF", 2842, 40, "Gifte"), "Schurke Mann-TestRealm", "Player-1-GIF", "Trade - City")
+	Advance(2)
+	check(not LI.crafters["Rogue Guy-TestRealm"] and not LI.crafters["Schurke Mann-TestRealm"], "rogue Poisons links are not crafting professions and are ignored, in any language")
+	Say("CHAT_MSG_CHANNEL", TradeLink("Player-1-AAA", 3908, 197, "Tailoring"), "Anna Smith-TestRealm", "Player-1-AAA", "Trade - City")
+	Advance(2)
+	check(LI.crafters["Anna Smith-TestRealm"] and LI.crafters["Anna Smith-TestRealm"].profs.tailoring, "real professions are still picked up")
+	LI.Crafter("Old Rogue-TestRealm", true).profs.poisons = { name = "Poisons", rank = 300 }
+	LI.Crafter("Fav Rogue-TestRealm", true).profs.gifte = { name = "Gifte", rank = 171 }
+	LI.favorites["Fav Rogue-TestRealm"] = true
+	LI.Crafter("Anna Smith-TestRealm", true).profs.poisons = { name = "Poisons", rank = 120 }
+	local saved = Logout()
+	Boot(saved)
+	Advance(2)
+	check(not LI.crafters["Old Rogue-TestRealm"], "saved Poisons entries are cleared at login, and someone with nothing else is dropped")
+	check(LI.crafters["Fav Rogue-TestRealm"] and next(LI.crafters["Fav Rogue-TestRealm"].profs) == nil, "a favorite is kept even with nothing left")
+	local anna = LI.crafters["Anna Smith-TestRealm"]
+	check(anna and anna.profs.tailoring and not anna.profs.poisons, "someone with a real profession keeps it and only loses Poisons")
+end
+
 print(string.format("\n%d passed, %d failed, %d errors", pass, fail, #W.errors))
 FAILURES = fail + #W.errors

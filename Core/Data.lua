@@ -197,6 +197,10 @@ function LI.ProfessionDisplayName(profKey)
 	return LI.PROFESSION_NAMES[profKey or ""]
 end
 
+function LI.IsProfession(key)
+	return type(key) == "string" and LI.PROFESSION_NAMES[key] ~= nil
+end
+
 function LI.ProfKeyForLine(line)
 	line = tonumber(line)
 	if not line then
@@ -405,6 +409,28 @@ function LI.Housekeep(modeKey, dry)
 		end
 	end
 	return removed, crafters
+end
+
+local function DropUnknown(crafters, favorites)
+	local dropped = 0
+	for key, c in pairs(crafters) do
+		if type(c) == "table" and type(c.profs) == "table" then
+			local any = false
+			for profKey in pairs(c.profs) do
+				if not LI.IsProfession(profKey) then
+					c.profs[profKey] = nil
+					any = true
+				end
+			end
+			if any then
+				dropped = dropped + 1
+				if next(c.profs) == nil and not favorites[key] and key ~= LI.playerKey then
+					crafters[key] = nil
+				end
+			end
+		end
+	end
+	return dropped
 end
 
 local function Prune(crafters, favorites)
@@ -641,6 +667,7 @@ LI.On("PLAYER_LOGIN", function()
 			LI.tried[key] = nil
 		end
 	end
+	DropUnknown(LI.crafters, LI.favorites)
 	Prune(LI.crafters, LI.favorites)
 	LI.guids = {}
 	for key, c in pairs(LI.crafters) do
@@ -673,7 +700,7 @@ function LI.NoteProfession(key, info)
 		return false
 	end
 	local profKey = info.key or LI.ProfKey(info.name)
-	if not profKey then
+	if not LI.IsProfession(profKey) then
 		return false
 	end
 	local c = LI.Crafter(key, true)
@@ -800,7 +827,7 @@ function LI.SetRecipes(key, info, recipes, via)
 		return 0
 	end
 	local profKey = info.key or LI.ProfKey(info.name)
-	if not profKey then
+	if not LI.IsProfession(profKey) then
 		return 0
 	end
 	local c = LI.Crafter(key, true)

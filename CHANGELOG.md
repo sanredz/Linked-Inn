@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6.4] - 2026-12-08
+
+- Fixed: opening a profession from an action bar button could need a second
+  click and show "Please open your profession again" while Linked Inn was
+  looking up a profession in the background. It now opens on the first click.
+
 ## [1.6.3] - 2026-11-13
 
 - Fixed: Linked Inn could close the bags of Bagnon and other bag addons while

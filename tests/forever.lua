@@ -4322,5 +4322,41 @@ do
 	W.realm, W.realmName, W.bnet = nil, nil, nil
 end
 
+do
+	Setup()
+	W.profs = { { name = "Alchemy", rank = 150, max = 225, offset = 10, line = 171 } }
+	W.spellbook = { [11] = 2259 }
+	W.playerGUID = "Player-1-ME"
+	W.linkData["trade:Player-1-ME:2259:171"] = { linkedName = "Brew Master", prof = ALCHEMY, recipes = ALCHEMY_RECIPES }
+	W.autoWorks = true
+	W.replyDelay = 0.2
+	Boot()
+	ProfessionsFrame_LoadUI()
+	local caught = false
+	for _ = 1, 600 do
+		Advance(0.05)
+		if W.trade and W.trade.linked and not W.UIHears() then caught = true break end
+	end
+	check(caught, "a background read is open and muted")
+	W.autoWorks = false
+	local printed = #W.chat
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast-1", 2259)
+	check(W.UIHears(), "the moment you cast it, the window listens again, even though the background read was just closed")
+	Advance(0.05)
+	check(W.UIHears(), "and stays listening while the game opens your profession")
+	Advance(0.25)
+	W.trade = { linked = false, prof = ALCHEMY, recipes = ALCHEMY_RECIPES }
+	Fire("TRADE_SKILL_SHOW")
+	if W.UIHears() then ProfessionsFrame:Show() end
+	Fire("TRADE_SKILL_LIST_UPDATE")
+	Advance(4)
+	check(ProfessionsFrame:IsShown() and ProfessionsFrame:GetAlpha() == 1, "casting your profession in the middle of a background read opens it on the first press")
+	local asked = false
+	for j = printed + 1, #W.chat do if tostring(W.chat[j]):find("open your profession again", 1, true) then asked = true end end
+	check(not asked, "without asking you to open it again")
+	C_TradeSkillUI.CloseTradeSkill()
+	W.profs, W.spellbook, W.playerGUID, W.replyDelay = nil, nil, nil, nil
+end
+
 print(string.format("\n%d passed, %d failed, %d errors", pass, fail, #W.errors))
 FAILURES = fail + #W.errors

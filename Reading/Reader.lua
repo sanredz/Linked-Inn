@@ -1625,11 +1625,13 @@ LI.On("UNIT_SPELLCAST_SENT", function(unit, _, _, spell)
 	end
 	local id = LI.Safe(spell)
 	if id == nil then
+		restoreAfterClose = false
 		Unsilence()
 	elseif ProfessionSpell(id) then
 		userInputAt = Now()
-		Unsilence()
 		ClearForUser()
+		restoreAfterClose = false
+		Unsilence()
 	end
 end)
 LI.On("TRADE_SKILL_LIST_UPDATE", function()
